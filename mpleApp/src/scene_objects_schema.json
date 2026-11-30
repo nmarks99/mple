@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SceneObjectConfigSchema",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "required": ["pose", "shapes"],
+    "properties": {
+      "pose": {
+        "$ref": "#/$defs/rigidPose"
+      },
+      "shapes": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/shapeItem"
+        }
+      },
+      "display": {
+        "$ref": "#/$defs/display"
+      }
+    }
+  },
+  "$defs": {
+    "vector3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "rigidPose": {
+      "type": "object",
+      "required": ["position", "orientation"],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/vector3"
+        },
+        "orientation": {
+          "$ref": "#/$defs/vector3"
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "properties": {
+        "hidden": {
+          "type": "boolean"
+        },
+        "color": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "shapePose": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/vector3"
+        },
+        "orientation": {
+          "$ref": "#/$defs/vector3"
+        }
+      }
+    },
+    "shapeItem": {
+      "type": "object",
+      "required": ["type", "dimensions"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["sphere", "box", "cylinder"]
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "pose": {
+          "$ref": "#/$defs/shapePose"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sphere"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dimensions": {
+                "minItems": 1,
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "cylinder"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dimensions": {
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "box"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dimensions": {
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

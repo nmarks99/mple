@@ -9,7 +9,10 @@
                 "type" : "sphere",
                 "dimensions": [0.05]
             }
-        ]
+        ],
+        "display" : {
+            "color" : [0, 0, 1, 1]
+        }
     },
 
     "Box1" : {

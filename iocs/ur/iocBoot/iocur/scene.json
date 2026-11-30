@@ -9,7 +9,11 @@
                 "type" : "box",
                 "dimensions": [0.1, 0.1, 0.1]
             }
-        ]
+        ],
+        "display" : {
+            "hidden" : false,
+            "color" : [0.0, 1.0, 0.0, 1.0]
+        }
     },
 
     "Ball2" : {
@@ -22,7 +26,10 @@
                 "type" : "sphere",
                 "dimensions": [0.03]
             }
-        ]
+        ],
+        "display" : {
+            "color" : [0.0, 0.0, 1.0, 1.0]
+        }
     },
 
     "Table" : {
@@ -35,6 +42,9 @@
                 "type" : "box",
                 "dimensions": [2.0, 3.0, 0.05]
             }
-        ]
+        ],
+        "display" : {
+            "hidden" : true
+        }
     }
 }

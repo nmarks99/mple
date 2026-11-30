@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 ShapeType = Literal["box", "sphere", "cylinder"]
@@ -19,10 +19,17 @@ class SceneShape:
 
 
 @dataclass
+class Display:
+    hidden: bool = False
+    color: tuple[float, float, float, float] | None = None
+
+
+@dataclass
 class SceneObject:
     name: str
     pose: Pose
     shapes: list[SceneShape]
+    display: Display = field(default_factory=Display)
 
 
 @dataclass
@@ -55,5 +62,11 @@ class SceneObjects:
                     f"        orientation[3]: {list(shape.pose.orientation)}",
                     f"        dimensions[{len(shape.dimensions)}]: {list(shape.dimensions)}",
                 ])
+            color = list(obj.display.color) if obj.display.color else []
+            lines.extend([
+                "    display",
+                f"        hidden: {obj.display.hidden}",
+                f"        color[{len(color)}]: {color}",
+            ])
         lines.append(f"revision: {self.revision}")
         return "\n".join(lines)

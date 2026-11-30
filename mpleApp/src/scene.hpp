@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <istream>
 #include <optional>
@@ -79,6 +80,12 @@ struct SceneShape {
     Pose pose;
 };
 
+// Display settings for eviz markers. Not used for planning.
+struct Display {
+    bool hidden = false;
+    std::optional<std::array<double, 4>> color; // [r, g, b, a], each 0 to 1
+};
+
 // A scene object made up of one or more primitive shapes
 struct SceneObject {
     static SceneObject from_quicktype(const std::string& name, const quicktype::SceneObjectValue& q_obj);
@@ -87,6 +94,7 @@ struct SceneObject {
     std::string name;
     Pose pose;                                               // SceneObject pose in world frame
     std::vector<SceneShape> shapes;
+    Display display{};
 
     void to_pvxs_value(pvxs::Value& value) const;
 };

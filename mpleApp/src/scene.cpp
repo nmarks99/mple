@@ -12,6 +12,35 @@
 
 namespace mple {
 
+namespace {
+
+// An empty color means no color
+template <typename Array>
+Display make_display(bool hidden, const Array& color, const std::string& context) {
+    Display display{hidden, std::nullopt};
+    if (color.size() == 0) {
+        return display;
+    }
+    if (color.size() != 4) {
+        throw std::invalid_argument(context + ": display color must contain 4 values");
+    }
+    if (!std::all_of(color.begin(), color.end(), [](double c) { return c >= 0.0 && c <= 1.0; })) {
+        throw std::invalid_argument(context + ": display color values must be in [0, 1]");
+    }
+    display.color = std::array<double, 4>{color[0], color[1], color[2], color[3]};
+    return display;
+}
+
+Display display_from_quicktype(const std::optional<quicktype::Display>& q_display, const std::string& name) {
+    if (!q_display) {
+        return Display{};
+    }
+    return make_display(q_display->hidden.value_or(false), q_display->color.value_or(std::vector<double>{}),
+                        "Object '" + name + "'");
+}
+
+} // namespace
+
 SceneObject SceneObject::from_quicktype(const std::string& name, const quicktype::SceneObjectValue& q_obj) {
 
     std::vector<SceneShape> shapes;
@@ -59,6 +88,7 @@ SceneObject SceneObject::from_quicktype(const std::string& name, const quicktype
             Orientation(q_obj.pose.orientation)
         },
         shapes,
+        display_from_quicktype(q_obj.display, name),
     };
 }
 
@@ -76,6 +106,10 @@ pvxs::TypeDef scene_objects_pva_type() {
                 M::Float64A("position"),
                 M::Float64A("orientation"),
                 M::Float64A("dimensions"),
+            }),
+            M::Struct("display", {
+                M::Bool("hidden"),
+                M::Float64A("color"),
             }),
         }),
         M::UInt64("revision")
@@ -207,6 +241,9 @@ SceneObject SceneObject::from_pvxs_value(const pvxs::Value& value) {
         });
     }
 
+    obj.display = make_display(value["display.hidden"].as<bool>(),
+                               value["display.color"].as<pvxs::shared_array<const double>>(), context);
+
     return obj;
 }
 
@@ -238,6 +275,9 @@ pvxs::Value to_eviz_marker_value(const SceneDescription& scene) {
 
     std::vector<pvxs::Value> markers;
     for (const auto& [_, obj] : scene.objects) {
+        if (obj.display.hidden) {
+            continue;
+        }
         const Eigen::Isometry3d g_wo = pose_to_isometry(obj.pose);
 
         for (size_t i = 0; i < obj.shapes.size(); ++i) {
@@ -250,6 +290,9 @@ pvxs::Value to_eviz_marker_value(const SceneDescription& scene) {
             marker["name"] = obj.name + "_" + std::to_string(i + 1);
             marker["position"] = pvxs::shared_array<const double>{p.x(), p.y(), p.z()};
             marker["orientation"] = pvxs::shared_array<const double>{o.rx, o.ry, o.rz};
+            if (const auto& c = obj.display.color) {
+                marker["color"] = pvxs::shared_array<const double>(c->begin(), c->end());
+            }
 
             std::visit([&marker](const auto& primitive) {
                 using T = std::decay_t<decltype(primitive)>;
@@ -333,6 +376,11 @@ void SceneObject::to_pvxs_value(pvxs::Value& value) const {
         }, shape.primitive);
     }
     value["shapes"] = shape_values.freeze();
+
+    value["display.hidden"] = display.hidden;
+    if (display.color) {
+        value["display.color"] = pvxs::shared_array<const double>(display.color->begin(), display.color->end());
+    }
 }
 
 pvxs::Value SceneDescription::to_pvxs_value(uint64_t revision) const {

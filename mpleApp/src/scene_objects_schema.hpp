@@ -5,6 +5,14 @@
 //  Then include this file, and then do
 //
 //     SceneObjects data = nlohmann::json::parse(jsonString);
+
+// Changing the schema:
+// - Open https://app.quicktype.io/
+// - At the top left, select From: JSON Schema, To: C++
+// - Edit scene_objects_schema.json as needed and paste it in the left window on app.quicktype.io
+// - At the top right under Options, set the first option to be "With Struct". Leave the rest unchanged.
+// - Copy/paste the generated C++ below this comment
+
 #pragma once
 
 #include <optional>
@@ -20,7 +28,7 @@ namespace nlohmann {
         }
 
         static std::shared_ptr<T> from_json(const json & j) {
-            if (j.is_null()) return std::make_shared<T>(); else return std::make_shared<T>(j.get<T>());
+            if (j.is_null()) return std::shared_ptr<T>(); else return std::make_shared<T>(j.get<T>());
         }
     };
     template <typename T>
@@ -30,7 +38,7 @@ namespace nlohmann {
         }
 
         static std::optional<T> from_json(const json & j) {
-            if (j.is_null()) return std::make_optional<T>(); else return std::make_optional<T>(j.get<T>());
+            if (j.is_null()) return std::optional<T>(); else return std::make_optional<T>(j.get<T>());
         }
     };
 }
@@ -83,6 +91,11 @@ namespace quicktype {
     }
     #endif
 
+    struct Display {
+        std::optional<std::vector<double>> color;
+        std::optional<bool> hidden;
+    };
+
     struct SceneObjectPose {
         std::vector<double> orientation;
         std::vector<double> position;
@@ -102,6 +115,7 @@ namespace quicktype {
     };
 
     struct SceneObjectValue {
+        std::optional<Display> display;
         SceneObjectPose pose;
         std::vector<ShapeElement> shapes;
     };
@@ -110,6 +124,9 @@ namespace quicktype {
 }
 
 namespace quicktype {
+    void from_json(const json & j, Display & x);
+    void to_json(json & j, const Display & x);
+
     void from_json(const json & j, SceneObjectPose & x);
     void to_json(json & j, const SceneObjectPose & x);
 
@@ -124,6 +141,17 @@ namespace quicktype {
 
     void from_json(const json & j, Type & x);
     void to_json(json & j, const Type & x);
+
+    inline void from_json(const json & j, Display& x) {
+        x.color = get_stack_optional<std::vector<double>>(j, "color");
+        x.hidden = get_stack_optional<bool>(j, "hidden");
+    }
+
+    inline void to_json(json & j, const Display & x) {
+        j = json::object();
+        j["color"] = x.color;
+        j["hidden"] = x.hidden;
+    }
 
     inline void from_json(const json & j, SceneObjectPose& x) {
         x.orientation = j.at("orientation").get<std::vector<double>>();
@@ -161,12 +189,14 @@ namespace quicktype {
     }
 
     inline void from_json(const json & j, SceneObjectValue& x) {
+        x.display = get_stack_optional<Display>(j, "display");
         x.pose = j.at("pose").get<SceneObjectPose>();
         x.shapes = j.at("shapes").get<std::vector<ShapeElement>>();
     }
 
     inline void to_json(json & j, const SceneObjectValue & x) {
         j = json::object();
+        j["display"] = x.display;
         j["pose"] = x.pose;
         j["shapes"] = x.shapes;
     }
@@ -187,134 +217,3 @@ namespace quicktype {
         }
     }
 }
-
-
-// JSON Schema
-/**
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SceneObjectConfigSchema",
-  "type": "object",
-  "additionalProperties": {
-    "type": "object",
-    "required": ["pose", "shapes"],
-    "properties": {
-      "pose": {
-        "$ref": "#/$defs/rigidPose"
-      },
-      "shapes": {
-        "type": "array",
-        "minItems": 1,
-        "items": {
-          "$ref": "#/$defs/shapeItem"
-        }
-      }
-    }
-  },
-  "$defs": {
-    "vector3": {
-      "type": "array",
-      "minItems": 3,
-      "maxItems": 3,
-      "items": {
-        "type": "number"
-      }
-    },
-    "rigidPose": {
-      "type": "object",
-      "required": ["position", "orientation"],
-      "properties": {
-        "position": {
-          "$ref": "#/$defs/vector3"
-        },
-        "orientation": {
-          "$ref": "#/$defs/vector3"
-        }
-      }
-    },
-    "shapePose": {
-      "type": "object",
-      "properties": {
-        "position": {
-          "$ref": "#/$defs/vector3"
-        },
-        "orientation": {
-          "$ref": "#/$defs/vector3"
-        }
-      }
-    },
-    "shapeItem": {
-      "type": "object",
-      "required": ["type", "dimensions"],
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": ["sphere", "box", "cylinder"]
-        },
-        "dimensions": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          }
-        },
-        "pose": {
-          "$ref": "#/$defs/shapePose"
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "sphere"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "dimensions": {
-                "minItems": 1,
-                "maxItems": 1
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "cylinder"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "dimensions": {
-                "minItems": 2,
-                "maxItems": 2
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "box"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "dimensions": {
-                "minItems": 3,
-                "maxItems": 3
-              }
-            }
-          }
-        }
-      ]
-    }
-  }
-}
-**/

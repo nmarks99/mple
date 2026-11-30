@@ -1,5 +1,6 @@
 #include <cmath>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -25,6 +26,8 @@ struct ObjectSpec {
     std::vector<double> position;
     std::vector<double> orientation;
     std::vector<ShapeSpec> shapes;
+    bool hidden = false;
+    std::vector<double> color;
 };
 
 pvxs::shared_array<const double> to_array(const std::vector<double>& v) {
@@ -54,6 +57,8 @@ pvxs::Value build(const std::vector<ObjectSpec>& specs) {
             shape["dimensions"] = to_array(shape_spec.dimensions);
         }
         obj["shapes"] = shapes.freeze();
+        obj["display.hidden"] = spec.hidden;
+        obj["display.color"] = to_array(spec.color);
     }
     top["objects"] = objects.freeze();
     return top;
@@ -152,6 +157,84 @@ void test_round_trip() {
     }
 }
 
+void test_display() {
+    SceneDescription scene;
+    scene.add_object(SceneObject{
+        "shown",
+        Pose{},
+        {SceneShape{Sphere{0.5}, Pose{}}},
+        Display{false, std::array<double, 4>{0.1, 0.2, 0.3, 0.4}},
+    });
+    scene.add_object(SceneObject{"hidden", Pose{}, {SceneShape{Box{1, 1, 1}, Pose{}}}, Display{true, {}}});
+
+    const auto value = scene.to_pvxs_value(0);
+    bool shown_ok = false;
+    bool hidden_ok = false;
+    for (const auto& obj : value["objects"].as<pvxs::shared_array<const pvxs::Value>>()) {
+        const auto color = obj["display.color"].as<pvxs::shared_array<const double>>();
+        const bool hidden = obj["display.hidden"].as<bool>();
+        if (obj["name"].as<std::string>() == "shown") {
+            shown_ok = !hidden && color.size() == 4 && color[0] == 0.1 && color[3] == 0.4;
+        } else {
+            hidden_ok = hidden && color.empty();
+        }
+    }
+    testOk(shown_ok, "display serialized for shown object");
+    testOk(hidden_ok, "display serialized for hidden object");
+
+    const auto parsed = SceneDescription::from_pvxs_value(value);
+    const auto& shown = parsed.objects.at("shown").display;
+    const auto& hidden = parsed.objects.at("hidden").display;
+    testOk(!shown.hidden && shown.color && *shown.color == std::array<double, 4>{0.1, 0.2, 0.3, 0.4},
+           "display round trip for shown object");
+    testOk(hidden.hidden && !hidden.color, "display round trip for hidden object");
+
+    auto specs = valid_objects();
+    specs[1].hidden = true;
+    specs[1].color = {0, 1, 0, 0.5};
+    const auto built = SceneDescription::from_pvxs_value(build(specs));
+    const auto& d0 = built.objects.at("obj1").display;
+    const auto& d1 = built.objects.at("obj2").display;
+    testOk(!d0.hidden && !d0.color, "default display when display not set");
+    testOk(d1.hidden && d1.color && (*d1.color)[1] == 1.0, "display read from put value");
+
+    const auto markers = to_eviz_marker_value(scene)["markers"].as<pvxs::shared_array<const pvxs::Value>>();
+    testOk(markers.size() == 1 && markers[0]["name"].as<std::string>() == "shown_1",
+           "hidden object has no marker");
+    pvxs::shared_array<const double> color;
+    if (!markers.empty()) {
+        color = markers[0]["color"].as<pvxs::shared_array<const double>>();
+    }
+    testOk(color.size() == 4 && color[1] == 0.2, "marker color set from display");
+}
+
+void test_display_json() {
+    std::istringstream input(R"json({
+        "a": {"pose": {"position": [0, 0, 0], "orientation": [0, 0, 0]},
+              "shapes": [{"type": "sphere", "dimensions": [1]}],
+              "display": {"hidden": true, "color": [1, 0.5, 0, 1]}},
+        "b": {"pose": {"position": [0, 0, 0], "orientation": [0, 0, 0]},
+              "shapes": [{"type": "sphere", "dimensions": [1]}]}
+    })json");
+    const auto scene = SceneDescription::from_json(input);
+    const auto& a = scene.objects.at("a").display;
+    const auto& b = scene.objects.at("b").display;
+    testOk(a.hidden && a.color && (*a.color)[1] == 0.5, "display read from json");
+    testOk(!b.hidden && !b.color, "default display without json display");
+
+    for (const char* color : {"[1, 0, 0]", "[1, 0, 0, 2]"}) {
+        std::istringstream bad(std::string(R"({"a": {"pose": {"position": [0, 0, 0], "orientation": [0, 0, 0]},
+            "shapes": [{"type": "sphere", "dimensions": [1]}], "display": {"color": )") +
+                               color + "}}}");
+        try {
+            SceneDescription::from_json(bad);
+            testFail("invalid json color %s: no exception thrown", color);
+        } catch (const std::invalid_argument& e) {
+            testPass("invalid json color %s: %s", color, e.what());
+        }
+    }
+}
+
 void test_empty_scene() {
     SceneDescription scene;
     const auto value = scene.to_pvxs_value(0);
@@ -193,13 +276,19 @@ void test_invalid_scenes() {
     expect_invalid("NaN object position", [nan](auto& s) { s[0].position = {nan, 0, 0}; });
     expect_invalid("inf shape dimension", [inf](auto& s) { s[1].shapes[0].dimensions = {inf, 1}; });
     expect_invalid("inf shape orientation", [inf](auto& s) { s[0].shapes[0].orientation = {0, -inf, 0}; });
+    expect_invalid("display color length", [](auto& s) { s[0].color = {1, 0, 0}; });
+    expect_invalid("display color above 1", [](auto& s) { s[0].color = {1, 0, 0, 1.5}; });
+    expect_invalid("display color negative", [](auto& s) { s[0].color = {1, -0.1, 0, 1}; });
+    expect_invalid("NaN display color", [nan](auto& s) { s[0].color = {nan, 0, 0, 1}; });
 }
 
 } // namespace
 
 MAIN(testScenePva) {
-    testPlan(26);
+    testPlan(42);
     test_round_trip();
+    test_display();
+    test_display_json();
     test_empty_scene();
     test_valid_scene();
     test_invalid_scenes();

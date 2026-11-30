@@ -4,7 +4,7 @@ from p4p import Value, Type
 from math import pi
 import numpy as np
 
-from mple.scene_objects import Pose, SceneObject, SceneObjects, SceneShape
+from mple.scene_objects import Display, Pose, SceneObject, SceneObjects, SceneShape
 
 
 class MpleClient:
@@ -36,6 +36,10 @@ class MpleClient:
                     )
                     for shape in obj["shapes"]
                 ],
+                display=Display(
+                    hidden=obj["display"]["hidden"],
+                    color=tuple(obj["display"]["color"]) or None,
+                ),
             )
             for obj in value["objects"]
         ]
@@ -62,6 +66,10 @@ class MpleClient:
                         }
                         for shape in obj.shapes
                     ],
+                    "display": {
+                        "hidden": obj.display.hidden,
+                        "color": list(obj.display.color or []),
+                    },
                 }
                 for obj in scene.objects
             ],
