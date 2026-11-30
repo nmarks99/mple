@@ -116,6 +116,14 @@ Driver::Driver(const std::string& adapter_name, const std::string& prefix, const
     });
     pvxs::ioc::server().addPV(prefix + "Validate", validate_pv_);
 
+    // GetState
+    get_state_pv_.onRPC([this](pvxs::server::SharedPV& pv,
+                          std::unique_ptr<pvxs::server::ExecOp>&& op,
+                          pvxs::Value&& request_value) {
+        get_state_rpc_callback(std::move(op), std::move(request_value));
+    });
+    pvxs::ioc::server().addPV(prefix + "GetState", get_state_pv_);
+
     // Plan
     plan_pv_.onRPC([this](pvxs::server::SharedPV& pv,
                           std::unique_ptr<pvxs::server::ExecOp>&& op,
@@ -246,6 +254,31 @@ void Driver::stop_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
         adapter_->stop();
     }
     op->reply();
+}
+
+void Driver::get_state_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
+                          pvxs::Value&& request_value) {
+    StateResponse response;
+    std::vector<double> state;
+    try {
+        state = adapter_->get_state();
+    } catch (const std::exception& e) {
+        response.valid = false;
+        response.description = std::string("Failed to get system state from adapter: ") + e.what();
+        op->reply(to_value(response));
+        return;
+    }
+    if (state.size() != system_.state_dim) {
+        response.valid = false;
+        response.description = "Adapter returned " + std::to_string(state.size()) + " state values, expected " +
+                               std::to_string(system_.state_dim);
+        op->reply(to_value(response));
+        return;
+    }
+    response.state = pvxs::shared_array<double>(state.begin(), state.end()).freeze();
+    response.valid = true;
+    response.description = "Success";
+    op->reply(to_value(response));
 }
 
 void Driver::plan_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,

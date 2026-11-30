@@ -16,7 +16,7 @@ class MpleClient:
         except TimeoutError:
             print("Timed out waiting to connect. Is an IOC with MPLE running?")
 
-    def get_scene_objects(self, timeout: float = 5.0) -> SceneObjects:
+    def get_scene(self, timeout: float = 5.0) -> SceneObjects:
         value = self.ctxt.get(f"{self.prefix}SceneObjects", timeout=timeout)
         objects = [
             SceneObject(
@@ -45,7 +45,7 @@ class MpleClient:
         ]
         return SceneObjects(objects=objects, revision=value["revision"])
 
-    def set_scene_objects(self, scene: SceneObjects, timeout: float = 5.0):
+    def set_scene(self, scene: SceneObjects, timeout: float = 5.0):
         """Replace the complete planning scene.
 
         scene.revision must match the IOC's current revision, otherwise the
@@ -76,6 +76,9 @@ class MpleClient:
             "revision": scene.revision,
         }
         self.ctxt.put(f"{self.prefix}SceneObjects", value, timeout=timeout)
+
+    def get_state(self, timeout: float = 5.0):
+        return self.ctxt.rpc(f"{self.prefix}GetState", Value(Type([])), timeout=timeout)
 
     def validate(self, joint_waypoints, resolution=None) -> bool:
         fields = [('joint_waypoints', 'ad'), ('cartesian_waypoints', 'ad')]
@@ -137,8 +140,6 @@ class MpleClient:
         })
 
         result = self.ctxt.rpc(f"{self.prefix}ComputeFK", ValidateMsg)
-        #  print(f"Valid: {result['valid']}")
-        #  print(f"Description: {result['description']}")
         return result
 
     def compute_ik(self, poses):
@@ -149,7 +150,5 @@ class MpleClient:
         })
 
         result = self.ctxt.rpc(f"{self.prefix}ComputeIK", ValidateMsg)
-        #  print(f"Valid: {result['valid']}")
-        #  print(f"Description: {result['description']}")
         return result
 

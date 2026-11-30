@@ -65,6 +65,7 @@ class Driver {
     pvxs::server::SharedPV execute_pv_ = pvxs::server::SharedPV::buildReadonly();
     pvxs::server::SharedPV ik_pv_ = pvxs::server::SharedPV::buildReadonly();
     pvxs::server::SharedPV fk_pv_ = pvxs::server::SharedPV::buildReadonly();
+    pvxs::server::SharedPV get_state_pv_ = pvxs::server::SharedPV::buildReadonly();
 
     struct SceneSnapshot {
         std::shared_ptr<const SceneDescription> scene;
@@ -87,6 +88,8 @@ class Driver {
     void scene_objects_put_callback(pvxs::server::SharedPV& pv, std::unique_ptr<pvxs::server::ExecOp>&& op,
                                     pvxs::Value&& put_value);
 
+    void get_state_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
+
     void stop_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& put_value);
 
     void validate_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
@@ -102,6 +105,7 @@ class Driver {
     void ik_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
 
     void fk_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
+
 };
 
 } // namespace mple

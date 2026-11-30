@@ -8,6 +8,15 @@ dependencies = [
     "p4p>=4.2.2",
 ]
 
+[project.optional-dependencies]
+shell = [
+    "ipython>=9",
+    "tqdm",
+]
+
+[project.scripts]
+mple-shell = "mple.shell:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

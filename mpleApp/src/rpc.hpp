@@ -7,6 +7,14 @@
 
 namespace mple {
 
+struct StateResponse {
+    bool valid = true;
+    std::string description = "";
+    pvxs::shared_array<const double> state;
+};
+
+pvxs::Value to_value(const StateResponse& response);
+
 struct PlanRequest {
     pvxs::shared_array<const double> start = {};
     pvxs::shared_array<const double> goal = {};

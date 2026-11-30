@@ -16,6 +16,20 @@ std::vector<std::vector<double>> reshape(const pvxs::shared_array<const double>&
 
 } // namespace
 
+pvxs::Value to_value(const StateResponse& response) {
+    static const pvxs::TypeDef td = pvxs::TypeDef(pvxs::TypeCode::Struct, {
+        pvxs::members::Bool("valid"),
+        pvxs::members::String("description"),
+        pvxs::members::Float64A("state"),
+    });
+
+    auto value = td.create();
+    value["valid"] = response.valid;
+    value["description"] = response.description;
+    value["state"] = response.state;
+    return value;
+}
+
 std::optional<PlanRequest> build_plan_request(const pvxs::Value& value, size_t num_states) {
 
     PlanRequest req{};
