@@ -80,6 +80,37 @@ def make_get_state(client: MpleClient):
     return get_state
 
 
+def _flat_rpc(fn, name, values, out_field):
+    values = np.asarray(values, dtype=float)
+    if values.ndim not in (1, 2):
+        raise ValueError(f"{name}: expected a 1D or 2D array, got shape {values.shape}")
+    result = fn(values.ravel())
+    if not result["valid"]:
+        raise RuntimeError(f"{name} failed: {result['description']}")
+    out = np.asarray(result[out_field]).reshape(len(np.atleast_2d(values)), -1)
+    return out[0] if values.ndim == 1 else out
+
+
+def make_fk(client: MpleClient):
+    """Return an fk function that returns only the pose array."""
+
+    def fk(state):
+        """Return pose [x, y, z, rx, ry, rz] for state. A 2D input of N states returns N poses."""
+        return _flat_rpc(client.compute_fk, "ComputeFK", state, "poses")
+
+    return fk
+
+
+def make_ik(client: MpleClient):
+    """Return an ik function that returns only the state array."""
+
+    def ik(pose):
+        """Return state for pose [x, y, z, rx, ry, rz]. A 2D input of N poses returns N states."""
+        return _flat_rpc(client.compute_ik, "ComputeIK", pose, "states")
+
+    return ik
+
+
 def main():
     parser = argparse.ArgumentParser(prog="mple-shell", description="Interactive IPython shell for mple.")
     parser.add_argument("prefix", help="mple PVA prefix, for example ur:mple:")
@@ -98,6 +129,8 @@ def main():
         "plan": make_plan(mple),
         "get_state": make_get_state(mple),
         "execute": make_execute(mple),
+        "fk": make_fk(mple),
+        "ik": make_ik(mple),
         "np": np,
         "Display": Display,
         "Pose": Pose,
@@ -114,8 +147,10 @@ def main():
         f"  mple: MpleClient\n"
         f"  plan(goal, planning_time=1.0, ...): mple.plan with progress bar\n"
         f"  execute(plan_result, speed, accel, timeout=300.0): run a valid plan\n"
-        f"  get_state(): current joint state\n"
-        f"  {', '.join(name for name in namespace if name not in ('mple', 'plan', 'execute', 'get_state'))}\n"
+        f"  get_state(): current state\n"
+        f"  fk(state): pose [x, y, z, rx, ry, rz]\n"
+        f"  ik(pose): state\n"
+        f"  {', '.join(name for name in namespace if name not in ('mple', 'plan', 'execute', 'get_state', 'fk', 'ik'))}\n"
     )
     IPython.start_ipython(argv=[], user_ns=namespace, config=config)
 

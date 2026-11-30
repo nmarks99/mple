@@ -373,15 +373,15 @@ void Driver::fk_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
         return;
     }
 
-    pvxs::shared_array<double> poses(request->joints.size() * 6);
+    pvxs::shared_array<double> poses(request->states.size() * 6);
     size_t ind = 0;
-    for (auto& wp : request->joints) {
+    for (auto& wp : request->states) {
         auto pose = adapter_->fk(wp);
         if (!pose) {
             if (wp.size() != system_.state_dim) {
                 response.valid = false;
                 response.description = "MPLE FK requires " + std::to_string(system_.state_dim)
-                    + " joint values, but received " + std::to_string(wp.size());
+                    + " state values, but received " + std::to_string(wp.size());
                 op->reply(to_value(response));
                 return;
             }
@@ -424,32 +424,32 @@ void Driver::ik_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
         return;
     }
 
-    pvxs::shared_array<double> joint_angles(request->cartesian_waypoints.size() * system_.state_dim);
+    pvxs::shared_array<double> states(request->poses.size() * system_.state_dim);
     size_t ind = 0;
-    for (auto& wp : request->cartesian_waypoints) {
-        auto joints = adapter_->ik(wp);
-        if (joints && joints->size() != system_.state_dim) {
+    for (auto& wp : request->poses) {
+        auto state = adapter_->ik(wp);
+        if (state && state->size() != system_.state_dim) {
             response.valid = false;
-            response.description = "Adapter ik returned " + std::to_string(joints->size()) +
-                                   " joints, expected " + std::to_string(system_.state_dim);
+            response.description = "Adapter ik returned " + std::to_string(state->size()) +
+                                   " state values, expected " + std::to_string(system_.state_dim);
             op->reply(to_value(response));
             return;
         }
-        if (!joints) {
+        if (!state) {
             response.valid = false;
             response.description = "Inverse kinematics failed";
             op->reply(to_value(response));
             return;
         }
-        for (const auto& j : *joints) {
-            joint_angles[ind] = j;
+        for (const auto& x : *state) {
+            states[ind] = x;
             ind += 1;
         }
     }
 
     response.valid = true;
     response.description = "Okay";
-    response.joint_angles = joint_angles.freeze();
+    response.states = states.freeze();
     op->reply(to_value(response));
 }
 
@@ -652,27 +652,27 @@ void Driver::validate_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
     auto scene_now = scene_snapshot();
     auto ws = scene_now.checker->make_workspace();
 
-    // Collision, workspace, and joint limit checks require both joint
-    // angles and TCP pose, hence why we need FK and IK depending on
+    // Collision, workspace, and state limit checks require both the state
+    // and TCP pose, hence why we need FK and IK depending on
     // which waypoints were given to the Validate method
     std::optional<std::string> hit;
-    if (!request->joint_waypoints.empty()) {
-        hit = check_path_collision(scene_now, ws, request->joint_waypoints, request->resolution);
-    } else if (!request->cartesian_waypoints.empty()) {
-        for (auto& wp : request->cartesian_waypoints) {
-            auto joints = adapter_->ik(wp);
-            if (!joints) {
+    if (!request->states.empty()) {
+        hit = check_path_collision(scene_now, ws, request->states, request->resolution);
+    } else if (!request->poses.empty()) {
+        for (auto& wp : request->poses) {
+            auto state = adapter_->ik(wp);
+            if (!state) {
                 std::cerr << "Adapter does not provide IK (or it failed?). mple must do it.\n";
                 // TODO: Compute IK here
                 // Probably need URDF or DH params
                 break;
-            } else if (joints->size() != system_.state_dim) {
-                hit = "adapter ik returned " + std::to_string(joints->size()) + " joints, expected " +
+            } else if (state->size() != system_.state_dim) {
+                hit = "adapter ik returned " + std::to_string(state->size()) + " state values, expected " +
                       std::to_string(system_.state_dim);
                 break;
             } else {
-                // TODO: check joint and workspace limits
-                hit = check_state_collision(scene_now, ws, *joints);
+                // TODO: check state and workspace limits
+                hit = check_state_collision(scene_now, ws, *state);
                 if (hit) { break; }
             }
         }

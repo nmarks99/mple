@@ -25,7 +25,7 @@ class Adapter {
     /// \brief Gets all the needed information about the system
     virtual ModelConfig config() = 0;
 
-    /// \brief Gets the current system state (e.g. joint positions, etc.)
+    /// \brief Gets the current system state (one value per state dimension)
     virtual std::vector<double> get_state() const = 0;
 
     /// \brief Stops all active motion of the system
@@ -37,13 +37,13 @@ class Adapter {
     /// \brief True if the system executes trajectories with move, false if it uses move_step
     virtual bool supports_trajectory() const = 0;
 
-    /// \brief Starts execution of a time-scaled joint trajectory.
+    /// \brief Starts execution of a time-scaled state trajectory.
     virtual bool move(const Trajectory& trajectory) const { return false; }
 
     /// \brief Starts synchronized motion to a single target configuration
     ///
-    /// time is the segment duration, velocity is the peak speed of each joint
-    /// and acceleration is the acceleration of each joint.
+    /// time is the segment duration, velocity is the peak speed of each state dimension
+    /// and acceleration is the acceleration of each state dimension.
     virtual bool move_step(const TrajectoryPoint& target) const { return false; }
 
     /// \brief Computes forward kinematics for the system

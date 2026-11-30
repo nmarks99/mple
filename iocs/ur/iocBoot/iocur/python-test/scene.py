@@ -14,7 +14,7 @@ RATE = 50.0  # Hz
 def main():
     mple = MpleClient(f"{PREFIX}mple:")
 
-    scene = mple.get_scene_objects()
+    scene = mple.get_scene()
     _, y0, z0 = scene[OBJECT].pose.position
     orientation = scene[OBJECT].pose.orientation
 
@@ -22,9 +22,9 @@ def main():
     step = STEP
     try:
         while True:
-            scene = mple.get_scene_objects()
+            scene = mple.get_scene()
             scene[OBJECT].pose = Pose((x, y0, z0), orientation)
-            mple.set_scene_objects(scene)
+            mple.set_scene(scene)
 
             x += step
             if x >= X_MAX or x <= X_MIN:

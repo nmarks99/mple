@@ -74,7 +74,7 @@ PlanResult plan(const PlanParams& params) {
 
     const size_t state_dimension = params.start.size();
     if (params.lower_limits.size() != state_dimension || params.upper_limits.size() != state_dimension) {
-        result.description = "Joint limit dimensions must match the state dimension";
+        result.description = "State limit dimensions must match the state dimension";
         return result;
     }
 
@@ -82,7 +82,7 @@ PlanResult plan(const PlanParams& params) {
     ompl::base::RealVectorBounds bounds(state_dimension);
     for (size_t i = 0; i < state_dimension; ++i) {
         if (!std::isfinite(params.start[i]) || !std::isfinite(params.goal[i])) {
-            result.description = "Start and goal values for joint " + std::to_string(i) + " must be finite";
+            result.description = "Start and goal values for state " + std::to_string(i) + " must be finite";
             return result;
         }
         // An unbounded (continuous) joint may move one turn beyond its start and goal, not more
@@ -93,15 +93,15 @@ PlanResult plan(const PlanParams& params) {
         }
         if (!std::isfinite(params.lower_limits[i]) || !std::isfinite(params.upper_limits[i]) ||
             params.lower_limits[i] >= params.upper_limits[i]) {
-            result.description = "Invalid joint limits for joint " + std::to_string(i);
+            result.description = "Invalid state limits for state " + std::to_string(i);
             return result;
         }
         if (params.start[i] < params.lower_limits[i] || params.start[i] > params.upper_limits[i]) {
-            result.description = "Start value for joint " + std::to_string(i) + " is outside joint limits";
+            result.description = "Start value for state " + std::to_string(i) + " is outside state limits";
             return result;
         }
         if (params.goal[i] < params.lower_limits[i] || params.goal[i] > params.upper_limits[i]) {
-            result.description = "Goal value for joint " + std::to_string(i) + " is outside joint limits";
+            result.description = "Goal value for state " + std::to_string(i) + " is outside state limits";
             return result;
         }
         bounds.setLow(i, params.lower_limits[i]);

@@ -90,17 +90,17 @@ bool LuaAdapter::move(const Trajectory& trajectory) const {
     return ret.value();
 }
 
-std::optional<std::vector<double>> LuaAdapter::fk(const std::vector<double>& joint_angles) const {
+std::optional<std::vector<double>> LuaAdapter::fk(const std::vector<double>& state) const {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
 
-    auto value = call_lua_method<std::vector<double>>("fk", joint_angles);
+    auto value = call_lua_method<std::vector<double>>("fk", state);
     if (value) {
         if (value->size() != 3)  {
             throw std::runtime_error(
                 "Returned array from fk must be length 3 (x,y,z) but is only length " + std::to_string(value->size()));
         }
     } else {
-        return Adapter::fk(joint_angles);
+        return Adapter::fk(state);
     }
     return value;
 }

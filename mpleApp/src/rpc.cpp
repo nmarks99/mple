@@ -88,26 +88,26 @@ std::optional<ValidateRequest> build_validate_request(const pvxs::Value& value, 
 
     ValidateRequest req{};
 
-    const auto joint_flat = value["joint_waypoints"].as<pvxs::shared_array<const double>>();
-    const auto cartesian_flat = value["cartesian_waypoints"].as<pvxs::shared_array<const double>>();
+    const auto states_flat = value["states"].as<pvxs::shared_array<const double>>();
+    const auto poses_flat = value["poses"].as<pvxs::shared_array<const double>>();
 
-    if (joint_flat.empty() == cartesian_flat.empty()) {
-        printf("Only one of 'joint_waypoints' or 'cartesian_waypoints' must be provided\n");
+    if (states_flat.empty() == poses_flat.empty()) {
+        printf("Only one of 'states' or 'poses' must be provided\n");
         return std::nullopt;
     }
 
-    if (!joint_flat.empty()) {
-        if (joint_flat.size() % num_states != 0) {
-            printf("joint_waypoints shape does not match number of states: %zu\n", num_states);
+    if (!states_flat.empty()) {
+        if (states_flat.size() % num_states != 0) {
+            printf("states shape does not match number of states: %zu\n", num_states);
             return std::nullopt;
         }
-        req.joint_waypoints = reshape(joint_flat, num_states);
+        req.states = reshape(states_flat, num_states);
     } else {
-        if (cartesian_flat.size() % 6 != 0) {
-            printf("cartesian_waypoints is not reshapeble to vectors of length 6 (x,y,z,rx,ry,rz)\n");
+        if (poses_flat.size() % 6 != 0) {
+            printf("poses is not reshapable to vectors of length 6 (x,y,z,rx,ry,rz)\n");
             return std::nullopt;
         }
-        req.cartesian_waypoints = reshape(cartesian_flat, 6);
+        req.poses = reshape(poses_flat, 6);
     }
 
     if (auto field = value["resolution"]; field.valid()) {
@@ -176,12 +176,12 @@ std::optional<FKRequest> build_fk_request(const pvxs::Value& value, size_t num_s
 
     FKRequest req{};
 
-    const auto joints_flat = value["joints"].as<pvxs::shared_array<const double>>();
-    if (joints_flat.size() % num_states != 0) {
-        printf("joints is not reshapeble to vectors of length %zu (the number of states)\n", num_states);
+    const auto states_flat = value["states"].as<pvxs::shared_array<const double>>();
+    if (states_flat.size() % num_states != 0) {
+        printf("states is not reshapable to vectors of length %zu (the number of states)\n", num_states);
         return std::nullopt;
     }
-    req.joints = reshape(joints_flat, num_states);
+    req.states = reshape(states_flat, num_states);
 
     return req;
 }
@@ -204,12 +204,12 @@ std::optional<IKRequest> build_ik_request(const pvxs::Value& value) {
 
     IKRequest req{};
 
-    const auto cartesian_flat = value["cartesian_waypoints"].as<pvxs::shared_array<const double>>();
-    if (cartesian_flat.size() % 6 != 0) {
-        printf("cartesian_waypoints is not reshapeble to vectors of length 6 (x,y,z,rx,ry,rz)\n");
+    const auto poses_flat = value["poses"].as<pvxs::shared_array<const double>>();
+    if (poses_flat.size() % 6 != 0) {
+        printf("poses is not reshapable to vectors of length 6 (x,y,z,rx,ry,rz)\n");
         return std::nullopt;
     }
-    req.cartesian_waypoints = reshape(cartesian_flat, 6);
+    req.poses = reshape(poses_flat, 6);
 
     return req;
 }
@@ -218,13 +218,13 @@ pvxs::Value to_value(const IKResponse& response) {
     static const pvxs::TypeDef td = pvxs::TypeDef(pvxs::TypeCode::Struct, {
         pvxs::members::Bool("valid"),
         pvxs::members::String("description"),
-        pvxs::members::Float64A("joint_angles"),
+        pvxs::members::Float64A("states"),
     });
 
     auto value = td.create();
     value["valid"] = response.valid;
     value["description"] = response.description;
-    value["joint_angles"] = response.joint_angles;
+    value["states"] = response.states;
     return value;
 }
 

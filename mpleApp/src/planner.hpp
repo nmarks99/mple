@@ -25,7 +25,7 @@ struct PlanResult {
     std::vector<double> trajectory_flat;
 };
 
-// Joint-space distance (Euclidean, radians or meters) between collision-checked states
+// State-space distance (Euclidean, radians or meters) between collision-checked states
 inline constexpr double DEFAULT_CHECK_RESOLUTION = 0.01;
 
 // AnytimePathShortening calls this from several threads at once

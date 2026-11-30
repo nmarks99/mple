@@ -34,8 +34,8 @@ std::optional<PlanRequest> build_plan_request(const pvxs::Value& value, size_t n
 pvxs::Value to_value(const PlanResponse& response);
 
 struct ValidateRequest {
-    std::vector<std::vector<double>> joint_waypoints;
-    std::vector<std::vector<double>> cartesian_waypoints;
+    std::vector<std::vector<double>> states;
+    std::vector<std::vector<double>> poses;
     double resolution = DEFAULT_CHECK_RESOLUTION;
 };
 
@@ -66,7 +66,7 @@ std::optional<ExecuteRequest> build_execute_request(const pvxs::Value& value, si
 pvxs::Value to_value(const ExecuteResponse& response);
 
 struct FKRequest {
-    std::vector<std::vector<double>> joints;
+    std::vector<std::vector<double>> states;
 };
 
 struct FKResponse {
@@ -80,13 +80,13 @@ std::optional<FKRequest> build_fk_request(const pvxs::Value& value, size_t num_s
 pvxs::Value to_value(const FKResponse& response);
 
 struct IKRequest {
-    std::vector<std::vector<double>> cartesian_waypoints;
+    std::vector<std::vector<double>> poses;
 };
 
 struct IKResponse {
     bool valid = false;
     std::string description;
-    pvxs::shared_array<const double> joint_angles;
+    pvxs::shared_array<const double> states;
 };
 
 std::optional<IKRequest> build_ik_request(const pvxs::Value& value);

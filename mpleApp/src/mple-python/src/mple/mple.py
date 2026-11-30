@@ -80,9 +80,14 @@ class MpleClient:
     def get_state(self, timeout: float = 5.0):
         return self.ctxt.rpc(f"{self.prefix}GetState", Value(Type([])), timeout=timeout)
 
-    def validate(self, joint_waypoints, resolution=None) -> bool:
-        fields = [('joint_waypoints', 'ad'), ('cartesian_waypoints', 'ad')]
-        values = {'joint_waypoints': joint_waypoints}
+    def validate(self, states=None, poses=None, resolution=None) -> bool:
+        """Check states or poses for collisions. Give exactly one of states and poses."""
+        fields = [('states', 'ad'), ('poses', 'ad')]
+        values = {}
+        if states is not None:
+            values['states'] = states
+        if poses is not None:
+            values['poses'] = poses
         if resolution is not None:
             fields.append(('resolution', 'd'))
             values['resolution'] = resolution
@@ -106,9 +111,9 @@ class MpleClient:
         result = self.ctxt.rpc(f"{self.prefix}Execute", ExecuteMsg)
         return result
 
-    def validate_and_execute(self, joint_waypoints, speed, acceleration):
-        if (self.validate(joint_waypoints)["valid"]):
-            self.execute(joint_waypoints, speed, acceleration)
+    def validate_and_execute(self, states, speed, acceleration):
+        if (self.validate(states)["valid"]):
+            self.execute(states, speed, acceleration)
         else:
             print("Validation failed. Aborting.")
 
@@ -132,11 +137,11 @@ class MpleClient:
         result = self.ctxt.rpc(f"{self.prefix}Plan", PlanMsg, timeout=rpc_timeout)
         return result
 
-    def compute_fk(self, joints):
+    def compute_fk(self, states):
         ValidateMsg = Value(Type([
-            ('joints', 'ad'),
+            ('states', 'ad'),
         ]), {
-            'joints': joints,
+            'states': states,
         })
 
         result = self.ctxt.rpc(f"{self.prefix}ComputeFK", ValidateMsg)
@@ -144,9 +149,9 @@ class MpleClient:
 
     def compute_ik(self, poses):
         ValidateMsg = Value(Type([
-            ('cartesian_waypoints', 'ad'),
+            ('poses', 'ad'),
         ]), {
-            'cartesian_waypoints': poses,
+            'poses': poses,
         })
 
         result = self.ctxt.rpc(f"{self.prefix}ComputeIK", ValidateMsg)

@@ -23,7 +23,7 @@ class LuaAdapter : public Adapter {
     bool supports_trajectory() const override;
     bool move(const Trajectory& trajectory) const override;
     bool move_step(const TrajectoryPoint& target) const override;
-    std::optional<std::vector<double>> fk(const std::vector<double>& joint_angles) const override;
+    std::optional<std::vector<double>> fk(const std::vector<double>& state) const override;
     std::optional<std::vector<double>> ik(const std::vector<double>& tcp_pose) const override;
 
   private:
