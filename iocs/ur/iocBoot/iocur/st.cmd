@@ -14,6 +14,20 @@ iocshLoad("urRobot.iocsh", "IP=164.54.104.7")
 LuaMpleAdapterConfig("UR", "ur_adapter.lua", "P=$(PREFIX),MPLE=$(MPLE)")
 MpleConfig("UR", "$(PREFIX)mple:", "scene.json")
 
+# Load records for showing joint path preview
+luaRunString('\
+\
+local db = require("db")\
+\
+db.record("bo", P .. "ShowPathPreviewModel")\
+\
+for i = 1,6 do\
+    db.record("ao", string.format("%sPreviewJoint%d", P, i)){\
+        PREC = 4\
+    }\
+end\
+', "P=$(PREFIX)")
+
 ###############################################################################
 iocInit
 ###############################################################################
