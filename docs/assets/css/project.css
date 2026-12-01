@@ -1,0 +1,23 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../fonts/jetbrains-mono/JetBrainsMono.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: italic;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../fonts/jetbrains-mono/JetBrainsMono-Italic.woff2') format('woff2');
+}
+
+html,
+code,
+pre,
+kbd,
+samp {
+  font-variant-ligatures: none;
+}

@@ -37,6 +37,9 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
 
+      - name: Fetch fonts
+        run: docs/fetch-fonts.sh
+
       - name: Build
         working-directory: docs
         env:

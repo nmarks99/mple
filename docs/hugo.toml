@@ -37,11 +37,12 @@ preset = 'ink'
 dark_mode = false
 sidebar_menu_foldable = true
 section_index = 'cards'
+footer_style='none'
 [params.ui.fonts]
-ui = "'JetBrainsMonoNL Nerd Font', monospace"
-body = "'JetBrainsMonoNL Nerd Font', monospace"
-heading = "'JetBrainsMonoNL Nerd Font', monospace"
-code = "'JetBrainsMonoNL Nerd Font', monospace"
+ui = "'JetBrains Mono', 'JetBrainsMonoNL Nerd Font', monospace"
+body = "'JetBrains Mono', 'JetBrainsMonoNL Nerd Font', monospace"
+heading = "'JetBrains Mono', 'JetBrainsMonoNL Nerd Font', monospace"
+code = "'JetBrains Mono', 'JetBrainsMonoNL Nerd Font', monospace"
 
 [outputs]
 home = ['HTML', 'markdown', 'LLMS']
