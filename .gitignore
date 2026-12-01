@@ -28,3 +28,9 @@ deps/pinocchio/install/
 *.local
 __pycache__/
 tmp/
+
+# Hugo docs
+docs/public/
+docs/resources/
+docs/.hugo_build.lock
+docs/.hugo_cache/
