@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <mask id="circuit-cutout">
+      <rect width="500" height="500" fill="white" />
+
+      <!-- Tree like exploration path -->
+      <g stroke="black" stroke-width="8"
+         stroke-linecap="round" stroke-linejoin="round" fill="none">
+
+        <path d="M 250 455 L 250 355" />
+
+        <path d="M 250 355 L 218 323 L 147 283" />
+        <path d="M 147 283 L 107 293" />
+        <path d="M 147 283 L 127 229" />
+
+        <path d="M 218 323 L 244 252 L 218 183" />
+        <path d="M 244 252 L 272 194" />
+        <path d="M 218 183 L 252 122 L 250 32" />
+
+        <path d="M 250 355 L 290 315 L 315 285" />
+        <path d="M 290 315 L 368 303" />
+        <path d="M 315 285 L 299 253" />
+        <path d="M 315 285 L 362 260 L 375 240" />
+      </g>
+    </mask>
+  </defs>
+
+  <!-- leaf -->
+  <g fill="#000000" mask="url(#circuit-cutout)">
+    <path d="
+      M 250 32
+      L 297 115
+      L 346 95
+      L 318 228
+      L 378 175
+      L 393 201
+      L 458 186
+      L 437 254
+      L 456 268
+      L 365 349
+      L 384 399
+      L 263 383
+      L 263 455
+      L 237 455
+      L 237 383
+      L 116 399
+      L 135 349
+      L 44 268
+      L 63 254
+      L 42 186
+      L 107 201
+      L 122 175
+      L 182 228
+      L 154 95
+      L 203 115
+      Z" />
+  </g>
+
+  <!-- Path line -->
+  <path
+    d="M 250 455
+       L 250 355
+       L 218 323
+       L 244 252
+       L 218 183
+       L 252 122
+       L 250 32"
+    fill="none"
+    stroke="#008000"
+    stroke-width="4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Start marker -->
+  <circle cx="250" cy="455" r="6" fill="#000000"
+          stroke="white" stroke-width="2" />
+
+  <!-- Goal marker -->
+  <circle cx="250" cy="32" r="5" fill="#008000"
+          stroke="#000000" stroke-width="2" />
+</svg>

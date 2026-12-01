@@ -24,7 +24,7 @@ block = true
 noClasses = false
 
 [params]
-logo = 'images/maple-leaf.svg'
+logo = 'images/logo.svg'
 offline_search = true
 github_repo = 'https://github.com/nmarks99/mple'
 github_branch = 'master'
@@ -34,8 +34,7 @@ authors = 'UChicago Argonne, LLC'
 from_year = 2026
 [params.ui]
 preset = 'ink'
-preset_menu = ['paper', 'slate', 'github', 'ink', 'news', 'terminal']
-dark_mode = true
+dark_mode = false
 sidebar_menu_foldable = true
 section_index = 'cards'
 [params.ui.fonts]
