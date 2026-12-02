@@ -14,6 +14,11 @@
   src: url('../fonts/jetbrains-mono/JetBrainsMono-Italic.woff2') format('woff2');
 }
 
+.td-landing-hero__title img {
+ height: 2.0em;
+ vertical-align: -0.5em;
+}
+
 html,
 code,
 pre,

@@ -3,10 +3,10 @@ sections: [hero]
 hero:
   align: center
   title_lines:
-    - words: [{ text: mple }]
+    - words: [{ text: 'mple![](images/logo-animated.svg)'}]
   lead: Motion Planning Library for EPICS.
-  image:
-    light: images/logo.svg
+  # image:
+    # light: images/logo-animated.svg
   actions:
     - { label: Read the docs, url: docs/overview/, style: primary }
     - { label: GitHub, url: 'https://github.com/nmarks99/mple', external: true, style: ghost }
