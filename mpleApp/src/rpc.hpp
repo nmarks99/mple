@@ -93,4 +93,18 @@ std::optional<IKRequest> build_ik_request(const pvxs::Value& value);
 
 pvxs::Value to_value(const IKResponse& response);
 
+struct RunPlanPreviewRequest {
+    std::vector<std::vector<double>> states;
+};
+
+struct RunPlanPreviewResponse {
+    bool valid = false;
+    std::string description;
+};
+
+std::optional<RunPlanPreviewRequest> build_run_plan_preview_request(const pvxs::Value& value,
+                                                                   size_t num_states);
+
+pvxs::Value to_value(const RunPlanPreviewResponse& response);
+
 }

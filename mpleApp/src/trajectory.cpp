@@ -162,4 +162,42 @@ Trajectory build_step_trajectory(const std::vector<std::vector<double>>& states,
     return traj;
 }
 
+std::vector<std::vector<double>> interpolate_path(const std::vector<std::vector<double>>& waypoints,
+                                                  double max_step) {
+    if (!std::isfinite(max_step) || max_step <= 0.0) {
+        throw std::invalid_argument("Maximum step must be finite and positive");
+    }
+    if (waypoints.empty()) {
+        return {};
+    }
+
+    const size_t state_size = waypoints[0].size();
+    std::vector<std::vector<double>> out{waypoints[0]};
+    for (size_t k = 1; k < waypoints.size(); ++k) {
+        const auto& a = waypoints[k - 1];
+        const auto& b = waypoints[k];
+        if (b.size() != state_size) {
+            throw std::invalid_argument("All waypoints must have the same size");
+        }
+
+        double max_dist = 0.0;
+        for (size_t i = 0; i < state_size; ++i) {
+            max_dist = std::max(max_dist, std::abs(b[i] - a[i]));
+        }
+        const auto steps = static_cast<size_t>(std::ceil(max_dist / max_step));
+        for (size_t j = 1; j < steps; ++j) {
+            const double t = static_cast<double>(j) / static_cast<double>(steps);
+            std::vector<double> state(state_size);
+            for (size_t i = 0; i < state_size; ++i) {
+                state[i] = a[i] + t * (b[i] - a[i]);
+            }
+            out.push_back(std::move(state));
+        }
+        if (steps > 0) {
+            out.push_back(b);
+        }
+    }
+    return out;
+}
+
 } // namespace mple

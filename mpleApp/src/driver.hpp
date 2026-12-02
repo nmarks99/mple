@@ -4,6 +4,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <thread>
 #include <pvxs/iochooks.h>
 #include <pvxs/nt.h>
 #include <pvxs/server.h>
@@ -66,6 +67,17 @@ class Driver {
     pvxs::server::SharedPV ik_pv_ = pvxs::server::SharedPV::buildReadonly();
     pvxs::server::SharedPV fk_pv_ = pvxs::server::SharedPV::buildReadonly();
     pvxs::server::SharedPV get_state_pv_ = pvxs::server::SharedPV::buildReadonly();
+    pvxs::server::SharedPV run_plan_preview_pv_ = pvxs::server::SharedPV::buildReadonly();
+
+    // Plan preview. preview_mutex_ serializes stopping and starting preview_thread_, so at most one
+    // preview thread runs and only it posts the preview PVs.
+    std::mutex preview_mutex_;
+    std::thread preview_thread_;
+    std::atomic<bool> preview_stop_ = false;
+    pvxs::Value preview_state_value_;
+    pvxs::server::SharedPV preview_state_pv_ = pvxs::server::SharedPV::buildReadonly();
+    pvxs::Value preview_active_value_;
+    pvxs::server::SharedPV preview_active_pv_ = pvxs::server::SharedPV::buildReadonly();
 
     struct SceneSnapshot {
         std::shared_ptr<const SceneDescription> scene;
@@ -105,6 +117,15 @@ class Driver {
     void ik_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
 
     void fk_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
+
+    // Stops and joins preview_thread_. Call with preview_mutex_ locked.
+    void stop_preview_locked();
+
+    // Stops the preview and hides it (PlanPreviewActive = 0)
+    void cancel_preview();
+
+    void run_plan_preview_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
+                                       pvxs::Value&& request_value);
 
 };
 

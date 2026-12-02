@@ -115,5 +115,34 @@ MAIN(testTrajectory) {
     testOk1(covers(steps[2], step_waypoints[2]));
     testOk1(steps[2].position == step_waypoints[3]);
 
+    // interpolate_path
+    const std::vector<std::vector<double>> single = {{0.5, -0.5}};
+    testOk1(interpolate_path(single, 0.1) == single);
+    testOk1(interpolate_path({}, 0.1).empty());
+
+    const std::vector<std::vector<double>> zero_length = {{0.0, 0.0}, {0.0, 0.0}};
+    testOk1(interpolate_path(zero_length, 0.1).size() == 1);
+
+    // Segment 0 is limited by joint 1 (0.25 / 0.1 -> 3 steps), segment 1 is zero length,
+    // segment 2 is exactly 2 steps
+    const std::vector<std::vector<double>> path_waypoints = {
+        {0.0, 0.0},
+        {0.1, -0.25},
+        {0.1, -0.25},
+        {0.3, -0.25},
+    };
+    const auto path = interpolate_path(path_waypoints, 0.1);
+    testOk(path.size() == 6, "interpolate_path gives %zu states", path.size());
+    testOk1(path.front() == path_waypoints[0]);
+    testOk1(path[3] == path_waypoints[1]);
+    testOk1(path.back() == path_waypoints[3]);
+    bool within_step = true;
+    for (size_t k = 1; k < path.size(); ++k) {
+        for (size_t i = 0; i < path[k].size(); ++i) {
+            within_step = within_step && std::abs(path[k][i] - path[k - 1][i]) <= 0.1 + 1e-12;
+        }
+    }
+    testOk1(within_step);
+
     return testDone();
 }

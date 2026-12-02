@@ -17,6 +17,13 @@
 
 namespace mple {
 
+namespace {
+
+constexpr double PREVIEW_MAX_STEP = 0.02;
+constexpr auto PREVIEW_FRAME_PERIOD = std::chrono::milliseconds(20);
+
+} // namespace
+
 Driver::Driver(const std::string& adapter_name, const std::string& prefix, const std::string& scene_objects_file) {
 
     // Find the adapter
@@ -155,6 +162,24 @@ Driver::Driver(const std::string& adapter_name, const std::string& prefix, const
         ik_rpc_callback(std::move(op), std::move(request_value));
     });
     pvxs::ioc::server().addPV(prefix + "ComputeIK", ik_pv_);
+
+    // Plan preview
+    preview_state_value_ = pvxs::nt::NTScalar{pvxs::TypeCode::Float64A}.create();
+    preview_state_value_["value"] = pvxs::shared_array<double>(system_.state_dim, 0.0).freeze();
+    preview_state_pv_.open(preview_state_value_);
+    pvxs::ioc::server().addPV(prefix + "PlanPreviewState", preview_state_pv_);
+
+    preview_active_value_ = pvxs::nt::NTScalar{pvxs::TypeCode::Int32}.create();
+    preview_active_value_["value"] = 0;
+    preview_active_pv_.open(preview_active_value_);
+    pvxs::ioc::server().addPV(prefix + "PlanPreviewActive", preview_active_pv_);
+
+    run_plan_preview_pv_.onRPC([this](pvxs::server::SharedPV& pv,
+                          std::unique_ptr<pvxs::server::ExecOp>&& op,
+                          pvxs::Value&& request_value) {
+        run_plan_preview_rpc_callback(std::move(op), std::move(request_value));
+    });
+    pvxs::ioc::server().addPV(prefix + "RunPlanPreview", run_plan_preview_pv_);
 }
 
 Driver::SceneSnapshot Driver::scene_snapshot() {
@@ -253,6 +278,7 @@ void Driver::stop_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
     if (execution_state_.compare_exchange_strong(expected, ExecutionState::StopRequested)) {
         adapter_->stop();
     }
+    cancel_preview();
     op->reply();
 }
 
@@ -453,6 +479,74 @@ void Driver::ik_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
     op->reply(to_value(response));
 }
 
+void Driver::stop_preview_locked() {
+    preview_stop_.store(true);
+    if (preview_thread_.joinable()) {
+        preview_thread_.join();
+    }
+    preview_stop_.store(false);
+}
+
+void Driver::cancel_preview() {
+    std::lock_guard<std::mutex> lock(preview_mutex_);
+    stop_preview_locked();
+    preview_active_value_["value"] = 0;
+    preview_active_pv_.post(preview_active_value_);
+}
+
+void Driver::run_plan_preview_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
+                                           pvxs::Value&& request_value) {
+    RunPlanPreviewResponse response;
+    std::optional<RunPlanPreviewRequest> request;
+    try {
+        request = build_run_plan_preview_request(request_value, system_.state_dim);
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << std::endl;
+    }
+
+    if (!request) {
+        response.valid = false;
+        response.description = "Invalid request";
+        op->reply(to_value(response));
+        return;
+    }
+
+    auto frames = interpolate_path(request->states, PREVIEW_MAX_STEP);
+
+    auto preview_task = [this, frames = std::move(frames)]() {
+        for (size_t k = 0; k < frames.size(); ++k) {
+            if (preview_stop_.load()) {
+                return;
+            }
+            preview_state_value_["value"] =
+                pvxs::shared_array<double>(frames[k].begin(), frames[k].end()).freeze();
+            preview_state_pv_.post(preview_state_value_);
+            if (k == 0) {
+                preview_active_value_["value"] = 1;
+                preview_active_pv_.post(preview_active_value_);
+            }
+            std::this_thread::sleep_for(PREVIEW_FRAME_PERIOD);
+        }
+        preview_active_value_["value"] = 0;
+        preview_active_pv_.post(preview_active_value_);
+    };
+
+    std::lock_guard<std::mutex> lock(preview_mutex_);
+    stop_preview_locked();
+    try {
+        preview_thread_ = std::thread(std::move(preview_task));
+    } catch (const std::exception& e) {
+        response.valid = false;
+        response.description = std::string("Failed to start preview thread: ") + e.what();
+        op->reply(to_value(response));
+        return;
+    }
+
+    response.valid = true;
+    response.description = "Preview started";
+    op->reply(to_value(response));
+}
+
 void Driver::execute_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
                           pvxs::Value&& request_value) {
     ExecuteResponse response;
@@ -477,6 +571,7 @@ void Driver::execute_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
         op->reply(to_value(response));
         return;
     }
+    cancel_preview();
 
     std::thread exec_thread;
     try {

@@ -3,6 +3,7 @@ from p4p.client.thread import Context
 from p4p import Value, Type
 from math import pi
 import numpy as np
+from numpy.typing import ArrayLike
 
 from mple.scene_objects import Display, Pose, SceneObject, SceneObjects, SceneShape
 
@@ -135,6 +136,18 @@ class MpleClient:
         PlanMsg = Value(Type(fields), values)
 
         result = self.ctxt.rpc(f"{self.prefix}Plan", PlanMsg, timeout=rpc_timeout)
+        return result
+
+    def preview(self, plan: Value | ArrayLike):
+        """Animate a plan result or its states (size nv each) on the PlanPreviewState and PlanPreviewActive PVs."""
+        states = plan.trajectory if isinstance(plan, Value) else plan
+        RunPlanPreviewMsg = Value(Type([
+            ('states', 'ad'),
+        ]), {
+            'states': np.ravel(states),
+        })
+
+        result = self.ctxt.rpc(f"{self.prefix}RunPlanPreview", RunPlanPreviewMsg)
         return result
 
     def compute_fk(self, states):

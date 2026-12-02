@@ -67,6 +67,18 @@ def make_execute(client: MpleClient):
     return execute
 
 
+def make_preview(client: MpleClient):
+    """Return a preview function that previews a path and raises on an invalid reply."""
+
+    def preview(plan):
+        """Animate a plan result or its states on the preview PVs. Returns immediately."""
+        result = client.preview(plan)
+        if not result["valid"]:
+            raise RuntimeError(f"Preview failed: {result['description']}")
+
+    return preview
+
+
 def make_get_state(client: MpleClient):
     """Return a get_state function that returns only the state array."""
 
@@ -129,6 +141,7 @@ def main():
         "plan": make_plan(mple),
         "get_state": make_get_state(mple),
         "execute": make_execute(mple),
+        "preview": make_preview(mple),
         "fk": make_fk(mple),
         "ik": make_ik(mple),
         "np": np,
@@ -147,10 +160,11 @@ def main():
         f"  mple: MpleClient\n"
         f"  plan(goal, planning_time=1.0, ...): mple.plan with progress bar\n"
         f"  execute(plan_result, speed, accel, timeout=300.0): run a valid plan\n"
+        f"  preview(plan): preview a plan result or its trajectory\n"
         f"  get_state(): current state\n"
         f"  fk(state): pose [x, y, z, rx, ry, rz]\n"
         f"  ik(pose): state\n"
-        f"  {', '.join(name for name in namespace if name not in ('mple', 'plan', 'execute', 'get_state', 'fk', 'ik'))}\n"
+        f"  {', '.join(name for name in namespace if name not in ('mple', 'plan', 'execute', 'preview', 'get_state', 'fk', 'ik'))}\n"
     )
     IPython.start_ipython(argv=[], user_ns=namespace, config=config)
 

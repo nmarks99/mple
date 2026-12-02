@@ -228,4 +228,39 @@ pvxs::Value to_value(const IKResponse& response) {
     return value;
 }
 
+std::optional<RunPlanPreviewRequest> build_run_plan_preview_request(const pvxs::Value& value,
+                                                                   size_t num_states) {
+
+    RunPlanPreviewRequest req{};
+
+    const auto states_flat = value["states"].as<pvxs::shared_array<const double>>();
+    if (num_states == 0) {
+        printf("Number of states must be > 0\n");
+        return std::nullopt;
+    }
+    if (states_flat.size() < num_states) {
+        printf("At least one state is required\n");
+        return std::nullopt;
+    }
+    if (states_flat.size() % num_states != 0) {
+        printf("states shape does not match number of states: %zu\n", num_states);
+        return std::nullopt;
+    }
+    req.states = reshape(states_flat, num_states);
+
+    return req;
+}
+
+pvxs::Value to_value(const RunPlanPreviewResponse& response) {
+    static const pvxs::TypeDef td = pvxs::TypeDef(pvxs::TypeCode::Struct, {
+        pvxs::members::Bool("valid"),
+        pvxs::members::String("description"),
+    });
+
+    auto value = td.create();
+    value["valid"] = response.valid;
+    value["description"] = response.description;
+    return value;
+}
+
 }
