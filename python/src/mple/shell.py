@@ -34,12 +34,14 @@ def _with_bar(desc, total, fn, *args, **kwargs):
     return result["value"]
 
 
-def make_plan(client: MpleClient):
+def make_plan(client: MpleClient, plan_params: dict):
     """Return a plan function that shows a progress bar and prints the result."""
 
-    def plan(goal, planning_time=1.0, **kwargs):
+    def plan(goal, **kwargs):
         """Plan to goal with a progress bar. Other arguments are passed to MpleClient.plan."""
-        result = _with_bar("Planning", planning_time, client.plan, goal, planning_time=planning_time, **kwargs)
+        kwargs.setdefault("planner", plan_params["planner"])
+        planning_time = kwargs.setdefault("planning_time", plan_params["planning_time"])
+        result = _with_bar("Planning", planning_time, client.plan, goal, **kwargs)
         if result["valid"]:
             print("Success")
         else:
@@ -47,6 +49,19 @@ def make_plan(client: MpleClient):
         return result
 
     return plan
+
+
+def make_set_plan_params(plan_params: dict):
+    """Return a function that sets the default planner and planning time used by plan."""
+
+    def set_plan_params(planner: str | None = None, planning_time: float | None = None):
+        """Set the default planner and/or planning time for plan() in this session."""
+        if planner is not None:
+            plan_params["planner"] = planner
+        if planning_time is not None:
+            plan_params["planning_time"] = planning_time
+
+    return set_plan_params
 
 
 def make_execute(client: MpleClient):
@@ -136,9 +151,11 @@ def main():
         sys.exit(f"mple-shell: {e.name} is missing. Install mple[shell].")
 
     mple = MpleClient(args.prefix)
+    plan_params = {"planner": None, "planning_time": 1.0}
     namespace = {
         "mple": mple,
-        "plan": make_plan(mple),
+        "plan": make_plan(mple, plan_params),
+        "set_plan_params": make_set_plan_params(plan_params),
         "get_state": make_get_state(mple),
         "execute": make_execute(mple),
         "preview": make_preview(mple),
@@ -159,12 +176,13 @@ def main():
         f"mple-shell connected to {args.prefix}\n"
         f"  mple: MpleClient\n"
         f"  plan(goal, planning_time=1.0, ...): mple.plan with progress bar\n"
+        f"  set_plan_params(planner=None, planning_time=None): default planner and time for plan()\n"
         f"  execute(plan_result, speed, accel, timeout=300.0): run a valid plan\n"
         f"  preview(plan): preview a plan result or its trajectory\n"
         f"  get_state(): current state\n"
         f"  fk(state): pose [x, y, z, rx, ry, rz]\n"
         f"  ik(pose): state\n"
-        f"  {', '.join(name for name in namespace if name not in ('mple', 'plan', 'execute', 'preview', 'get_state', 'fk', 'ik'))}\n"
+        f"  {', '.join(name for name in namespace if name not in ('mple', 'plan', 'set_plan_params', 'execute', 'preview', 'get_state', 'fk', 'ik'))}\n"
     )
     IPython.start_ipython(argv=[], user_ns=namespace, config=config)
 
