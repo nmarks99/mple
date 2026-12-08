@@ -1,0 +1,14 @@
+PROJECT_NAME           = "mple"
+PROJECT_BRIEF          = "Motion Planning Library for EPICS"
+OUTPUT_DIRECTORY       = .doxygen
+INPUT                  = ../mpleApp/src/mple ../mpleApp/src/driver.hpp ../mpleApp/src/lua_adapter.hpp
+FILE_PATTERNS          = *.hpp
+RECURSIVE              = NO
+EXTRACT_ALL            = NO
+QUIET                  = YES
+GENERATE_LATEX         = NO
+GENERATE_HTML          = NO
+GENERATE_XML           = YES
+XML_OUTPUT             = xml
+XML_PROGRAMLISTING     = NO
+HAVE_DOT               = NO

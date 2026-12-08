@@ -25,8 +25,13 @@
 
 namespace mple {
 
+/// \brief Driver class which creates PVs and their callbacks for mple
 class Driver {
   public:
+    /// \brief Constructs a mple Driver instance
+    /// \param adapter_name name of the adapter created earlier
+    /// \param prefix prefix to give mple PVs
+    /// \param scene_objects_file json filename defining scene objects
     Driver(const std::string& adapter_name, const std::string& prefix, const std::string& scene_objects_file);
 
   private:

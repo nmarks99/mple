@@ -40,6 +40,13 @@ jobs:
       - name: Fetch fonts
         run: docs/fetch-fonts.sh
 
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen
+
+      - name: Generate API docs
+        working-directory: docs
+        run: doxygen Doxyfile && python3 gen_api.py
+
       - name: Build
         working-directory: docs
         env:
