@@ -45,7 +45,7 @@ jobs:
 
       - name: Generate API docs
         working-directory: docs
-        run: doxygen Doxyfile && python3 gen_api.py
+        run: doxygen Doxyfile
 
       - name: Build
         working-directory: docs
