@@ -35,6 +35,7 @@ from_year = 2026
 [params.ui]
 preset = 'ink'
 dark_mode = false
+sidebar_root_menu = false
 sidebar_menu_foldable = true
 section_index = 'cards'
 footer_style='none'
