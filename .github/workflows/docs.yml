@@ -45,7 +45,9 @@ jobs:
 
       - name: Generate API docs
         working-directory: docs
-        run: doxygen Doxyfile
+        run: |
+          doxygen Doxyfile
+          python3 scripts/doxy2md.py
 
       - name: Build
         working-directory: docs
