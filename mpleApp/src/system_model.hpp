@@ -1,5 +1,4 @@
 #pragma once
-#include <cassert>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -66,7 +65,10 @@ inline void init_joint_limits(SystemModel& sys) {
 }
 
 inline Eigen::VectorXd state_to_configuration(const pinocchio::Model& model, const std::vector<double>& state) {
-    assert(state.size() == static_cast<std::size_t>(model.nv));
+    if (state.size() != static_cast<std::size_t>(model.nv)) {
+        throw std::invalid_argument("State size (" + std::to_string(state.size()) +
+                                    ") does not match model nv (" + std::to_string(model.nv) + ")");
+    }
     Eigen::VectorXd q(model.nq);
     for (pinocchio::JointIndex i = 1; i < model.joints.size(); ++i) {
         const auto& joint = model.joints[i];
@@ -79,6 +81,23 @@ inline Eigen::VectorXd state_to_configuration(const pinocchio::Model& model, con
         }
     }
     return q;
+}
+
+inline std::vector<double> configuration_to_state(const pinocchio::Model& model, const Eigen::VectorXd& q) {
+    if (q.size() != model.nq) {
+        throw std::invalid_argument("Configuration size (" + std::to_string(q.size()) +
+                                    ") does not match model nq (" + std::to_string(model.nq) + ")");
+    }
+    std::vector<double> state(static_cast<std::size_t>(model.nv));
+    for (pinocchio::JointIndex i = 1; i < model.joints.size(); ++i) {
+        const auto& joint = model.joints[i];
+        if (joint.nq() == 2) {
+            state[joint.idx_v()] = std::atan2(q[joint.idx_q() + 1], q[joint.idx_q()]);
+        } else {
+            state[joint.idx_v()] = q[joint.idx_q()];
+        }
+    }
+    return state;
 }
 
 } // namespace mple
