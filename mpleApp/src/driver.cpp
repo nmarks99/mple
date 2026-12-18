@@ -451,22 +451,18 @@ void Driver::ik_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
     }
 
     pvxs::shared_array<double> states(request->poses.size() * system_.state_dim);
+    std::vector<double> seed = current_ik_seed();
     size_t ind = 0;
-    for (auto& wp : request->poses) {
-        auto state = adapter_->ik(wp);
-        if (state && state->size() != system_.state_dim) {
-            response.valid = false;
-            response.description = "Adapter ik returned " + std::to_string(state->size()) +
-                                   " state values, expected " + std::to_string(system_.state_dim);
-            op->reply(to_value(response));
-            return;
-        }
+    for (const auto& wp : request->poses) {
+        std::string error;
+        auto state = solve_ik(wp, seed, error);
         if (!state) {
             response.valid = false;
-            response.description = "Inverse kinematics failed";
+            response.description = error;
             op->reply(to_value(response));
             return;
         }
+        seed = *state;
         for (const auto& x : *state) {
             states[ind] = x;
             ind += 1;
@@ -477,6 +473,37 @@ void Driver::ik_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
     response.description = "Okay";
     response.states = states.freeze();
     op->reply(to_value(response));
+}
+
+std::vector<double> Driver::current_ik_seed() {
+    try {
+        auto state = adapter_->get_state();
+        if (state.size() == system_.state_dim) {
+            return state;
+        }
+    } catch (const std::exception&) {
+    }
+    return {};
+}
+
+std::optional<std::vector<double>> Driver::solve_ik(const std::vector<double>& pose,
+                                                    const std::vector<double>& seed, std::string& error) {
+    auto state = adapter_->ik(pose);
+    if (state) {
+        if (state->size() != system_.state_dim) {
+            error = "Adapter ik returned " + std::to_string(state->size()) + " state values, expected " +
+                    std::to_string(system_.state_dim);
+            return std::nullopt;
+        }
+        return state;
+    }
+
+    state = inverse_kinematics(system_, pose, seed);
+    if (!state) {
+        error = "Inverse kinematics failed";
+        return std::nullopt;
+    }
+    return state;
 }
 
 void Driver::stop_preview_locked() {
@@ -754,21 +781,21 @@ void Driver::validate_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
     if (!request->states.empty()) {
         hit = check_path_collision(scene_now, ws, request->states, request->resolution);
     } else if (!request->poses.empty()) {
-        for (auto& wp : request->poses) {
-            auto state = adapter_->ik(wp);
+        std::vector<double> seed = current_ik_seed();
+        for (const auto& wp : request->poses) {
+            std::string error;
+            auto state = solve_ik(wp, seed, error);
             if (!state) {
-                std::cerr << "Adapter does not provide IK (or it failed?). mple must do it.\n";
-                // TODO: Compute IK here
-                // Probably need URDF or DH params
+                response.valid = false;
+                response.description = error;
+                op->reply(to_value(response));
+                return;
+            }
+            seed = *state;
+            // TODO: check state and workspace limits
+            hit = check_state_collision(scene_now, ws, *state);
+            if (hit) {
                 break;
-            } else if (state->size() != system_.state_dim) {
-                hit = "adapter ik returned " + std::to_string(state->size()) + " state values, expected " +
-                      std::to_string(system_.state_dim);
-                break;
-            } else {
-                // TODO: check state and workspace limits
-                hit = check_state_collision(scene_now, ws, *state);
-                if (hit) { break; }
             }
         }
     }

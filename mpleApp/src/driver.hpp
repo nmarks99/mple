@@ -121,6 +121,11 @@ class Driver {
 
     void ik_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
 
+    std::vector<double> current_ik_seed();
+
+    std::optional<std::vector<double>> solve_ik(const std::vector<double>& pose,
+                                                const std::vector<double>& seed, std::string& error);
+
     void fk_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op, pvxs::Value&& request_value);
 
     // Stops and joins preview_thread_. Call with preview_mutex_ locked.
