@@ -66,6 +66,14 @@ testFK_LIBS += pinocchio_parsers
 testFK_LIBS += pinocchio_default
 TESTS += testFK
 
+TESTPROD_HOST += testIK
+testIK_SRCS += test_ik.cpp
+testIK_SRCS += kinematics.cpp
+testIK_LIBS += Com
+testIK_LIBS += pinocchio_parsers
+testIK_LIBS += pinocchio_default
+TESTS += testIK
+
 TESTPROD_HOST += testCollisionChecker
 testCollisionChecker_SRCS += test_collision_checker.cpp
 testCollisionChecker_SRCS += collisions.cpp
