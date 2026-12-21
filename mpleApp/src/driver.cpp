@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <thread>
 #include <chrono>
 #include <cmath>
@@ -9,8 +10,6 @@
 #include "rpc.hpp"
 #include "mple/trajectory.hpp"
 #include "kinematics.hpp"
-
-#include <pinocchio/parsers/srdf.hpp>
 
 #include "iocsh.h"
 #include "epicsExport.h"
@@ -33,37 +32,30 @@ Driver::Driver(const std::string& adapter_name, const std::string& prefix, const
     }
 
     // Get information about the system and build the model
-    auto model_config = adapter_->config();
     try {
-        pinocchio::urdf::buildModel(model_config.urdf_path, system_.model);
-        pinocchio::urdf::buildGeom(
-            system_.model, model_config.urdf_path,
-            pinocchio::COLLISION, system_.geom_model, model_config.description_dir);
+        const auto model_config = adapter_->config();
+        system_ = build_system_model(model_config);
+        std::size_t tool_pairs = 0;
+        if (model_config.tool) {
+            // Tool shapes follow robot geometry; their pairs have the tool as the second index.
+            const auto tool_first_geom = system_.geom_model.ngeoms - model_config.tool->shapes.size();
+            tool_pairs = std::count_if(system_.geom_model.collisionPairs.begin(),
+                                       system_.geom_model.collisionPairs.end(),
+                                       [tool_first_geom](const auto& pair) { return pair.second >= tool_first_geom; });
+        }
+        // Report robot self-collision pairs separately from tool-vs-robot pairs.
         if (!model_config.srdf_path.empty()) {
-            system_.geom_model.addAllCollisionPairs();
-            pinocchio::srdf::removeCollisionPairs(system_.model, system_.geom_model, model_config.srdf_path);
             printf("Self-collision checking enabled with %zu pairs from %s\n",
-                   system_.geom_model.collisionPairs.size(), model_config.srdf_path.c_str());
+                   system_.geom_model.collisionPairs.size() - tool_pairs,
+                   model_config.srdf_path.c_str());
         } else {
-            printf("No SRDF given, self-collision checking disabled\n");
+            printf("No SRDF given, robot self-collision checking disabled\n");
         }
-        if (!system_.model.existFrame(model_config.base_frame, pinocchio::BODY)) {
-            throw std::runtime_error("Base frame not found: " + model_config.base_frame);
+        if (model_config.tool) {
+            printf("Tool attached to %s with %zu shapes and %zu robot collision pairs%s\n",
+                   model_config.tool->frame.c_str(), model_config.tool->shapes.size(), tool_pairs,
+                   model_config.tool->tcp ? ", TCP frame tool_tcp" : "");
         }
-        if (!system_.model.existFrame(model_config.ee_frame, pinocchio::BODY)) {
-            throw std::runtime_error("End-effector frame not found: " + model_config.ee_frame);
-        }
-        init_joint_limits(system_);
-        system_.base_frame_id = system_.model.getFrameId(model_config.base_frame, pinocchio::BODY);
-        system_.ee_frame_id = system_.model.getFrameId(model_config.ee_frame, pinocchio::BODY);
-
-        // A frame's placement is relative to its parent joint. Joint 0 is the URDF root, so if the
-        // base frame hangs off joint 0 its placement is its fixed pose in the root frame (g_rb).
-        const auto& base_frame = system_.model.frames[system_.base_frame_id];
-        if (base_frame.parentJoint != 0) {
-            throw std::runtime_error("Base frame must be fixed to the URDF root: " + model_config.base_frame);
-        }
-        system_.g_rb = base_frame.placement;
     } catch (const std::exception& e) {
         std::cerr << "Failed to build system model from URDF: " << e.what() << std::endl;
         std::cerr << "MPLE aborting\n";
@@ -190,8 +182,6 @@ Driver::SceneSnapshot Driver::scene_snapshot() {
 std::optional<std::string> Driver::check_state_collision(const SceneSnapshot& snapshot,
                                                          CollisionChecker::Workspace& ws,
                                                          const std::vector<double>& state) {
-
-    // The EE point check stands in for tool geometry, which the robot model does not include yet
     auto pose = adapter_->fk(state);
     if (!pose) {
         pose = forward_kinematics(system_, state);

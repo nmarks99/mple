@@ -7,7 +7,20 @@ function config()
         urdf = "ur5e.urdf",
         srdf = "ur.srdf",
         base_frame = "base",
-        ee_frame = "tool0"
+        ee_frame = "tool0",
+
+        -- Represent the attached Robotiq Hand-E gripper as a cylinder
+        tool = {
+            frame = "tool0",
+            tcp = { position = {0, 0, 0.1565} },
+            shapes = {
+                {
+                    type = "cylinder",
+                    dimensions = {0.0385, 0.1209},
+                    pose = { position = {0, 0, 0.05745} },
+                },
+            },
+        }
     }
 end
 

@@ -6,6 +6,7 @@
 #include <vector>
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 extern "C" {
 #include "lua.h"
 }
@@ -63,6 +64,101 @@ class LuaAdapter : public Adapter {
         return result;
     }
 
+    std::array<double, 3> lua_tool_vector(lua_State* L, const char* field) const {
+        lua_getfield(L, -1, field);
+        if (lua_isnil(L, -1)) {
+            lua_pop(L, 1);
+            return {};
+        }
+        if (!lua_istable(L, -1) || lua_rawlen(L, -1) != 3) {
+            throw std::runtime_error(std::string("Tool pose field '") + field + "' must be an array of 3 numbers");
+        }
+        std::array<double, 3> result;
+        for (size_t i = 0; i < result.size(); ++i) {
+            lua_rawgeti(L, -1, i + 1);
+            if (lua_type(L, -1) != LUA_TNUMBER) {
+                throw std::runtime_error(std::string("Tool pose field '") + field + "' must contain numbers");
+            }
+            result[i] = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        return result;
+    }
+
+    ToolPose lua_tool_pose(lua_State* L) const {
+        if (!lua_istable(L, -1)) {
+            throw std::runtime_error("Tool pose must be a table");
+        }
+        ToolPose pose;
+        pose.position = lua_tool_vector(L, "position");
+        pose.orientation = lua_tool_vector(L, "orientation");
+        return pose;
+    }
+
+    ToolConfig lua_tool_config(lua_State* L) const {
+        if (!lua_istable(L, -1)) {
+            throw std::runtime_error("Model configuration field 'tool' must be a table");
+        }
+        ToolConfig tool;
+        lua_getfield(L, -1, "frame");
+        if (lua_type(L, -1) != LUA_TSTRING) {
+            throw std::runtime_error("Tool field 'frame' must be a string");
+        }
+        tool.frame = lua_tostring(L, -1);
+        lua_pop(L, 1);
+
+        lua_getfield(L, -1, "shapes");
+        if (!lua_istable(L, -1)) {
+            throw std::runtime_error("Tool field 'shapes' must be an array");
+        }
+        const size_t count = lua_rawlen(L, -1);
+        for (size_t i = 1; i <= count; ++i) {
+            lua_rawgeti(L, -1, i);
+            if (!lua_istable(L, -1)) {
+                throw std::runtime_error("Tool shape at index " + std::to_string(i) + " must be a table");
+            }
+            ToolShape shape;
+            lua_getfield(L, -1, "type");
+            if (lua_type(L, -1) != LUA_TSTRING) {
+                throw std::runtime_error("Tool shape field 'type' must be a string");
+            }
+            shape.type = lua_tostring(L, -1);
+            lua_pop(L, 1);
+
+            lua_getfield(L, -1, "dimensions");
+            if (!lua_istable(L, -1)) {
+                throw std::runtime_error("Tool shape field 'dimensions' must be an array of numbers");
+            }
+            const size_t dimensions = lua_rawlen(L, -1);
+            for (size_t j = 1; j <= dimensions; ++j) {
+                lua_rawgeti(L, -1, j);
+                if (lua_type(L, -1) != LUA_TNUMBER) {
+                    throw std::runtime_error("Tool shape field 'dimensions' must contain numbers");
+                }
+                shape.dimensions.push_back(lua_tonumber(L, -1));
+                lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+
+            lua_getfield(L, -1, "pose");
+            if (!lua_isnil(L, -1)) {
+                shape.pose = lua_tool_pose(L);
+            }
+            lua_pop(L, 1);
+            tool.shapes.push_back(std::move(shape));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+
+        lua_getfield(L, -1, "tcp");
+        if (!lua_isnil(L, -1)) {
+            tool.tcp = lua_tool_pose(L);
+        }
+        lua_pop(L, 1);
+        return tool;
+    }
+
     ModelConfig lua_table_to_model_config(lua_State* L) const {
         if (!lua_istable(L, -1)) {
             throw std::runtime_error("Top of stack is not a table");
@@ -110,6 +206,12 @@ class LuaAdapter : public Adapter {
             throw std::runtime_error("Model configuration field 'ee_frame' must be a string");
         }
         config.ee_frame = lua_tostring(L, -1);
+        lua_pop(L, 1);
+
+        lua_getfield(L, -1, "tool");
+        if (!lua_isnil(L, -1)) {
+            config.tool = lua_tool_config(L);
+        }
         lua_pop(L, 1);
 
         return config;
@@ -254,7 +356,13 @@ class LuaAdapter : public Adapter {
                 return std::nullopt;
             }
 
-            value = lua_table_to_model_config(lua_state_);
+            const int stack_base = lua_gettop(lua_state_) - 1;
+            try {
+                value = lua_table_to_model_config(lua_state_);
+            } catch (...) {
+                lua_settop(lua_state_, stack_base);
+                throw;
+            }
         }
 
         lua_pop(lua_state_, 1);

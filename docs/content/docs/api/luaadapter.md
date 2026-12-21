@@ -98,7 +98,7 @@ std::optional<std::vector<double> > mple::LuaAdapter::fk(const std::vector< doub
 
 Computes forward kinematics for the system.
 
-If not overridden by the derived class, higher layers ([`Driver`](../driver/)) compute FK from the URDF model.
+If not overridden by the derived class, higher layers ([`Driver`](../driver/)) compute FK from the URDF model. The pose refers to the configured tool TCP when present, otherwise to [`ModelConfig::ee_frame`](../modelconfig/#ee-frame).
 
 | Parameter | Description |
 | --- | --- |
@@ -114,7 +114,7 @@ std::optional<std::vector<double> > mple::LuaAdapter::ik(const std::vector< doub
 
 Computes inverse kinematics for the system.
 
-If not overridden by the derived class, higher layers ([`Driver`](../driver/)) must provide IK.
+If not overridden by the derived class, higher layers ([`Driver`](../driver/)) must provide IK. The pose refers to the configured tool TCP when present, otherwise to [`ModelConfig::ee_frame`](../modelconfig/#ee-frame).
 
 | Parameter | Description |
 | --- | --- |

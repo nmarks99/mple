@@ -14,6 +14,8 @@
 
 namespace mple {
 
+struct ModelConfig;
+
 // Frames:
 //   r: URDF root frame. Pinocchio expresses everything in this frame (data.oMf, data.oMi,
 //      geometry placements). Pinocchio's docs call it "world" or "o". It is internal to mple.
@@ -40,6 +42,8 @@ struct SystemModel {
     // Convert root -> base with g_rb.actInv(g_rx), base -> root with g_rb * g_bx.
     pinocchio::SE3 g_rb;
 };
+
+SystemModel build_system_model(const ModelConfig& config);
 
 // The mple state has one angle or length per joint (size nv). Pinocchio stores a continuous joint
 // as (cos, sin), so its configuration q has size nq > nv. Only 1-DOF joints are supported.

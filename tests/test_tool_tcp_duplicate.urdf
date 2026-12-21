@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<robot name="tcp_name_conflict">
+  <link name="base_link"/>
+  <link name="tool_tcp"/>
+  <joint name="joint1" type="revolute">
+    <parent link="base_link"/>
+    <child link="tool_tcp"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="1" velocity="1"/>
+  </joint>
+</robot>

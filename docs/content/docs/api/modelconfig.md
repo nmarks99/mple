@@ -18,4 +18,5 @@ Stores configuration information needed to build the MPLE system model.
 | `urdf_path` | `std::string` | Full path to the robot URDF file. |
 | `srdf_path` | `std::string` | Full path to an SRDF file; empty disables self-collision checking. |
 | `base_frame` | `std::string` | Name of the URDF base frame (must be rigidly attached to the URDF root). |
-| `ee_frame` | `std::string` | Name of the URDF end-effector frame. |
+| `ee_frame` | `std::string` | Name of the URDF end-effector frame, used when no tool TCP is configured. |
+| `tool` | `std::optional< ToolConfig >` | Optional permanent tool for collision checking. |

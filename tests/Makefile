@@ -88,6 +88,45 @@ testCollisionChecker_SYS_LIBS += boost_filesystem
 testCollisionChecker_SYS_LIBS += boost_serialization
 TESTS += testCollisionChecker
 
+TESTPROD_HOST += testSystemModel
+testSystemModel_SRCS += test_system_model.cpp
+testSystemModel_SRCS += system_model.cpp
+testSystemModel_LIBS += pinocchio_collision
+testSystemModel_LIBS += coal
+testSystemModel_LIBS += pinocchio_parsers
+testSystemModel_LIBS += pinocchio_default
+testSystemModel_LIBS += Com
+testSystemModel_SYS_LIBS += boost_filesystem
+testSystemModel_SYS_LIBS += boost_serialization
+TESTS += testSystemModel
+
+USR_CPPFLAGS += -DMPLE_TEST_TCP_DUPLICATE_URDF=\"$(abspath $(TOP)/tests/test_tool_tcp_duplicate.urdf)\"
+TESTPROD_HOST += testToolModel
+testToolModel_SRCS += test_tool_model.cpp
+testToolModel_SRCS += system_model.cpp
+testToolModel_SRCS += collisions.cpp
+testToolModel_SRCS += kinematics.cpp
+testToolModel_SRCS += scene.cpp
+testToolModel_LIBS += pvxs
+testToolModel_LIBS += pinocchio_collision
+testToolModel_LIBS += coal
+testToolModel_LIBS += pinocchio_parsers
+testToolModel_LIBS += pinocchio_default
+testToolModel_LIBS += Com
+testToolModel_SYS_LIBS += boost_filesystem
+testToolModel_SYS_LIBS += boost_serialization
+TESTS += testToolModel
+
+USR_CPPFLAGS += -DMPLE_TEST_LUA_ADAPTER=\"$(abspath $(TOP)/tests/test_lua_adapter.lua)\"
+TESTPROD_HOST += testLuaAdapter
+testLuaAdapter_SRCS += test_lua_adapter.cpp
+testLuaAdapter_SRCS += lua_adapter.cpp
+testLuaAdapter_SRCS += adapter_registry.cpp
+testLuaAdapter_LIBS += lua
+testLuaAdapter_LIBS += asyn
+testLuaAdapter_LIBS += $(EPICS_BASE_IOC_LIBS)
+TESTS += testLuaAdapter
+
 TESTSCRIPTS_HOST += $(TESTS:%=%.t)
 
 include $(TOP)/configure/RULES

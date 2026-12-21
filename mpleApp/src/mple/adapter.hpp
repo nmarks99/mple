@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <vector>
 #include <optional>
 #include <string>
@@ -6,6 +7,34 @@
 #include "mple/trajectory.hpp"
 
 namespace mple {
+
+/// \brief Pose relative to the tool's attachment frame, in meters and roll-pitch-yaw radians.
+struct ToolPose {
+    /// \brief Translation `[x, y, z]` in meters.
+    std::array<double, 3> position{};
+    /// \brief Orientation `[rx, ry, rz]` as roll-pitch-yaw radians (`Rz * Ry * Rx`).
+    std::array<double, 3> orientation{};
+};
+
+/// \brief Collision primitive with a pose relative to the tool's attachment frame.
+struct ToolShape {
+    /// \brief "box", "sphere", or "cylinder".
+    std::string type;
+    /// \brief Box full lengths [x, y, z], sphere radius [r], or cylinder [radius, length] along z.
+    std::vector<double> dimensions;
+    /// \brief Shape pose relative to the tool's attachment frame (identity by default).
+    ToolPose pose;
+};
+
+/// \brief Permanent tool attached to a URDF frame.
+struct ToolConfig {
+    /// \brief Name of the URDF frame to which the tool is attached.
+    std::string frame;
+    /// \brief Collision primitive shapes making up the tool (at least one).
+    std::vector<ToolShape> shapes;
+    /// \brief Optional TCP pose relative to frame, overriding ModelConfig::ee_frame.
+    std::optional<ToolPose> tcp;
+};
 
 /// \brief Stores configuration information needed to build
 /// the MPLE system model.
@@ -19,8 +48,10 @@ struct ModelConfig {
     std::string srdf_path;
     /// \brief Name of the URDF base frame (must be rigidly attached to the URDF root).
     std::string base_frame;
-    /// \brief Name of the URDF end-effector frame.
+    /// \brief Name of the URDF end-effector frame, used when no tool TCP is configured.
     std::string ee_frame;
+    /// \brief Optional permanent tool for collision checking.
+    std::optional<ToolConfig> tool;
 };
 
 /// \brief Abstract base class for implementing a system-specific adapter for MPLE.
@@ -70,7 +101,8 @@ class Adapter {
     /// \brief Computes forward kinematics for the system.
     ///
     /// If not overridden by the derived class, higher layers (Driver) compute FK
-    /// from the URDF model.
+    /// from the URDF model. The pose refers to the configured tool TCP when present,
+    /// otherwise to ModelConfig::ee_frame.
     ///
     /// \param state System state vector (one value per state dimension).
     /// \return End-effector pose `[x, y, z, rx, ry, rz]` in base_frame, or std::nullopt if unavailable.
@@ -81,6 +113,7 @@ class Adapter {
     /// \brief Computes inverse kinematics for the system.
     ///
     /// If not overridden by the derived class, higher layers (Driver) must provide IK.
+    /// The pose refers to the configured tool TCP when present, otherwise to ModelConfig::ee_frame.
     ///
     /// \param pose Target end-effector pose `[x, y, z, rx, ry, rz]` in base_frame.
     /// \return State vector achieving `pose`, or std::nullopt if no solution was found or IK is unavailable.

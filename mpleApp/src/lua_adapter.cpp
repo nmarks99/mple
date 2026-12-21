@@ -40,6 +40,9 @@ ModelConfig LuaAdapter::config() {
     if (!ret) {
         throw std::runtime_error("Error calling lua config method");
     }
+    if (ret->tool && ret->tool->tcp && (lua_function_exists("fk") || lua_function_exists("ik"))) {
+        throw std::runtime_error("Tool TCP cannot be used with Lua adapter fk or ik");
+    }
     return ret.value();
 }
 
