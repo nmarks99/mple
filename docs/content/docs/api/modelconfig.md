@@ -1,6 +1,6 @@
 +++
-title = 'ModelConfig'
-description = 'Stores configuration information needed to build the MPLE system model.'
+title = "ModelConfig"
+description = "Stores configuration information needed to build the MPLE system model."
 weight = 40
 +++
 

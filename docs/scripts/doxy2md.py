@@ -18,7 +18,7 @@ def clean_ws(text: str) -> str:
 
 
 def toml_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("'", "''")
+    return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def short_name(qualified: str) -> str:
@@ -269,8 +269,8 @@ def main() -> int:
 
         lines = [
             "+++",
-            f"title = '{toml_escape(sname)}'",
-            f"description = '{toml_escape(desc)}'",
+            f'title = "{toml_escape(sname)}"',
+            f'description = "{toml_escape(desc)}"',
             f"weight = {idx * 10}",
             "+++",
             "",

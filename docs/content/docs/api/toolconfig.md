@@ -1,6 +1,6 @@
 +++
-title = 'ToolConfig'
-description = 'Permanent tool attached to a URDF frame.'
+title = "ToolConfig"
+description = "Permanent tool attached to a URDF frame."
 weight = 70
 +++
 

@@ -1,6 +1,6 @@
 +++
-title = 'LuaAdapter'
-description = 'Adapter whose methods are implemented in a user provided lua script.'
+title = "LuaAdapter"
+description = "Adapter whose methods are implemented in a user provided lua script."
 weight = 30
 +++
 

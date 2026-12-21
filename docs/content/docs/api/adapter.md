@@ -1,6 +1,6 @@
 +++
-title = 'Adapter'
-description = 'Abstract base class for implementing a system-specific adapter for MPLE.'
+title = "Adapter"
+description = "Abstract base class for implementing a system-specific adapter for MPLE."
 weight = 10
 +++
 

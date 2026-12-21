@@ -1,6 +1,6 @@
 +++
-title = 'PlanParams'
-description = 'Input parameters for plan().'
+title = "PlanParams"
+description = "Input parameters for plan()."
 weight = 50
 +++
 

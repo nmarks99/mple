@@ -1,6 +1,6 @@
 +++
-title = 'PlanResult'
-description = 'Output of a motion planning request.'
+title = "PlanResult"
+description = "Output of a motion planning request."
 weight = 60
 +++
 

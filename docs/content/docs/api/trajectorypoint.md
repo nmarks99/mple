@@ -1,6 +1,6 @@
 +++
-title = 'TrajectoryPoint'
-description = 'Single point in a state-space trajectory.'
+title = "TrajectoryPoint"
+description = "Single point in a state-space trajectory."
 weight = 100
 +++
 

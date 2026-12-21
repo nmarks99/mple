@@ -1,6 +1,6 @@
 +++
-title = 'ToolShape'
-description = 'Collision primitive with a pose relative to the tool''s attachment frame.'
+title = "ToolShape"
+description = "Collision primitive with a pose relative to the tool's attachment frame."
 weight = 90
 +++
 

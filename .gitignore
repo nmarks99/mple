@@ -37,3 +37,4 @@ docs/.hugo_cache/
 docs/static/fonts/
 docs/static/api/
 docs/.doxygen/
+docs/_vendor
