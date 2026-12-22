@@ -336,13 +336,16 @@ void Driver::plan_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
             params.planning_time = req.planning_time;
             params.algo = req.planner;
             params.resolution = req.resolution;
-            params.is_state_valid = [this, &scene_now, &ws_mutex, &workspaces](const std::vector<double>& state) {
+            params.is_state_valid = [this, &scene_now, &ws_mutex, &workspaces,
+                                     safety_margin = req.safety_margin](const std::vector<double>& state) {
                 CollisionChecker::Workspace* ws;
                 {
                     std::lock_guard<std::mutex> lock(ws_mutex);
                     auto it = workspaces.find(std::this_thread::get_id());
                     if (it == workspaces.end()) {
-                        it = workspaces.emplace(std::this_thread::get_id(), scene_now.checker->make_workspace())
+                        it = workspaces
+                                 .emplace(std::this_thread::get_id(),
+                                          scene_now.checker->make_workspace(safety_margin))
                                  .first;
                     }
                     ws = &it->second;
@@ -762,7 +765,7 @@ void Driver::validate_rpc_callback(std::unique_ptr<pvxs::server::ExecOp>&& op,
     }
 
     auto scene_now = scene_snapshot();
-    auto ws = scene_now.checker->make_workspace();
+    auto ws = scene_now.checker->make_workspace(request->safety_margin);
 
     // Collision, workspace, and state limit checks require both the state
     // and TCP pose, hence why we need FK and IK depending on

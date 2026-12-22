@@ -1,50 +1,35 @@
 {
-    "Cube1" : {
+    "Box1" : {
         "pose" : {
-            "position" : [-0.033, -0.492, 0.488],
+            "position" : [0.0, -0.381, 0.089],
             "orientation" : [0, 0, 0]
         },
         "shapes" : [
             {
                 "type" : "box",
-                "dimensions": [0.1, 0.1, 0.1]
+                "dimensions": [0.210, 0.279, 0.178]
             }
         ],
         "display" : {
             "hidden" : false,
-            "color" : [0.0, 1.0, 0.0, 1.0]
-        }
-    },
-
-    "Ball2" : {
-        "pose" : {
-            "position" : [0.5, 0.2, 0.2],
-            "orientation" : [0, 0, 0]
-        },
-        "shapes" : [
-            {
-                "type" : "sphere",
-                "dimensions": [0.03]
-            }
-        ],
-        "display" : {
-            "color" : [0.0, 0.0, 1.0, 1.0]
+            "color" : [0.1, 0.8, 0.0, 1.0]
         }
     },
 
     "Table" : {
         "pose" : {
-            "position" : [0.0, 0.0, -0.03],
+            "position" : [-0.2286, -0.254, -0.03],
             "orientation" : [0, 0, 0]
         },
         "shapes" : [
             {
                 "type" : "box",
-                "dimensions": [2.0, 3.0, 0.05]
+                "dimensions": [1.2192, 2.4384, 0.05]
             }
         ],
         "display" : {
-            "hidden" : true
+            "color" : [0.3, 0.3, 0.3, 1],
+            "hidden" : false
         }
     }
 }

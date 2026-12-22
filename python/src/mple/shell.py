@@ -40,6 +40,7 @@ def make_plan(client: MpleClient, plan_params: dict):
     def plan(goal, **kwargs):
         """Plan to goal with a progress bar. Other arguments are passed to MpleClient.plan."""
         kwargs.setdefault("planner", plan_params["planner"])
+        kwargs.setdefault("safety_margin", plan_params["safety_margin"])
         planning_time = kwargs.setdefault("planning_time", plan_params["planning_time"])
         result = _with_bar("Planning", planning_time, client.plan, goal, **kwargs)
         if result["valid"]:
@@ -52,14 +53,20 @@ def make_plan(client: MpleClient, plan_params: dict):
 
 
 def make_set_plan_params(plan_params: dict):
-    """Return a function that sets the default planner and planning time used by plan."""
+    """Return a function that sets the default planner, planning time, and safety margin used by plan."""
 
-    def set_plan_params(planner: str | None = None, planning_time: float | None = None):
-        """Set the default planner and/or planning time for plan() in this session."""
+    def set_plan_params(
+        planner: str | None = None,
+        planning_time: float | None = None,
+        safety_margin: float | None = None,
+    ):
+        """Set the default planner, planning time, and/or safety margin for plan() in this session."""
         if planner is not None:
             plan_params["planner"] = planner
         if planning_time is not None:
             plan_params["planning_time"] = planning_time
+        if safety_margin is not None:
+            plan_params["safety_margin"] = safety_margin
 
     return set_plan_params
 
@@ -151,7 +158,7 @@ def main():
         sys.exit(f"mple-shell: {e.name} is missing. Install mple[shell].")
 
     mple = MpleClient(args.prefix)
-    plan_params = {"planner": None, "planning_time": 1.0}
+    plan_params = {"planner": None, "planning_time": 1.0, "safety_margin": None}
     namespace = {
         "mple": mple,
         "plan": make_plan(mple, plan_params),
@@ -176,7 +183,7 @@ def main():
         f"mple-shell connected to {args.prefix}\n"
         f"  mple: MpleClient\n"
         f"  plan(goal, planning_time=1.0, ...): mple.plan with progress bar\n"
-        f"  set_plan_params(planner=None, planning_time=None): default planner and time for plan()\n"
+        f"  set_plan_params(planner=None, planning_time=None, safety_margin=None): defaults for plan()\n"
         f"  execute(plan_result, speed, accel, timeout=300.0): run a valid plan\n"
         f"  preview(plan): preview a plan result or its trajectory\n"
         f"  get_state(): current state\n"

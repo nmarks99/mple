@@ -8,6 +8,8 @@
 
 namespace mple {
 
+inline constexpr double DEFAULT_SAFETY_MARGIN = 0.01;
+
 class CollisionChecker {
   public:
     CollisionChecker(const SystemModel& sys, const SceneDescription& scene);
@@ -17,7 +19,7 @@ class CollisionChecker {
         pinocchio::Data data;
         pinocchio::GeometryData geom_data;
     };
-    Workspace make_workspace() const;
+    Workspace make_workspace(double safety_margin = 0.0) const;
 
     // Checks the robot at joint state q against the scene objects and against itself for the
     // self-collision pairs in sys.geom_model. Returns "<robot geometry> collides with <scene object>"

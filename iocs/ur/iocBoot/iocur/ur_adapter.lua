@@ -4,7 +4,7 @@ local osi = require("osi")
 function config()
     return {
         description_dir = MPLE .. "/description",
-        urdf = "ur5e.urdf",
+        urdf = VER .. ".urdf",
         srdf = "ur.srdf",
         base_frame = "base",
         ee_frame = "tool0",
@@ -16,8 +16,8 @@ function config()
             shapes = {
                 {
                     type = "cylinder",
-                    dimensions = {0.0385, 0.1209},
-                    pose = { position = {0, 0, 0.05745} },
+                    dimensions = {0.0385, 0.1565},
+                    pose = { position = {0, 0, 0.07825} },
                 },
             },
         }

@@ -66,6 +66,13 @@ std::optional<PlanRequest> build_plan_request(const pvxs::Value& value, size_t n
     if (auto field = value["resolution"]; field.valid()) {
         req.resolution = field.as<double>();
     }
+    if (auto field = value["safety_margin"]; field.valid()) {
+        req.safety_margin = field.as<double>();
+        if (!(req.safety_margin >= 0.0) || !std::isfinite(req.safety_margin)) {
+            printf("safety_margin must be finite and >= 0\n");
+            return std::nullopt;
+        }
+    }
 
     return req;
 }
@@ -114,6 +121,13 @@ std::optional<ValidateRequest> build_validate_request(const pvxs::Value& value, 
         req.resolution = field.as<double>();
         if (!(req.resolution > 0.0) || !std::isfinite(req.resolution)) {
             printf("resolution must be finite and greater than 0\n");
+            return std::nullopt;
+        }
+    }
+    if (auto field = value["safety_margin"]; field.valid()) {
+        req.safety_margin = field.as<double>();
+        if (!(req.safety_margin >= 0.0) || !std::isfinite(req.safety_margin)) {
+            printf("safety_margin must be finite and >= 0\n");
             return std::nullopt;
         }
     }

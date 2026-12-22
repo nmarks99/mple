@@ -81,7 +81,7 @@ class MpleClient:
     def get_state(self, timeout: float = 5.0):
         return self.ctxt.rpc(f"{self.prefix}GetState", Value(Type([])), timeout=timeout)
 
-    def validate(self, states=None, poses=None, resolution=None) -> bool:
+    def validate(self, states=None, poses=None, resolution=None, safety_margin=None) -> bool:
         """Check states or poses for collisions. Give exactly one of states and poses."""
         fields = [('states', 'ad'), ('poses', 'ad')]
         values = {}
@@ -92,6 +92,9 @@ class MpleClient:
         if resolution is not None:
             fields.append(('resolution', 'd'))
             values['resolution'] = resolution
+        if safety_margin is not None:
+            fields.append(('safety_margin', 'd'))
+            values['safety_margin'] = safety_margin
         ValidateMsg = Value(Type(fields), values)
 
         result = self.ctxt.rpc(f"{self.prefix}Validate", ValidateMsg)
@@ -118,7 +121,7 @@ class MpleClient:
         else:
             print("Validation failed. Aborting.")
 
-    def plan(self, goal, start=[], planner=None, planning_time=None, resolution=None):
+    def plan(self, goal, start=[], planner=None, planning_time=None, resolution=None, safety_margin=None):
         fields = [('start', 'ad'), ('goal', 'ad')]
         values = {'start': start, 'goal': goal}
         if planner is not None:
@@ -133,6 +136,9 @@ class MpleClient:
         if resolution is not None:
             fields.append(('resolution', 'd'))
             values['resolution'] = resolution
+        if safety_margin is not None:
+            fields.append(('safety_margin', 'd'))
+            values['safety_margin'] = safety_margin
         PlanMsg = Value(Type(fields), values)
 
         result = self.ctxt.rpc(f"{self.prefix}Plan", PlanMsg, timeout=rpc_timeout)

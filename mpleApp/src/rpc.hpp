@@ -3,6 +3,7 @@
 #include <string>
 #include <optional>
 #include <vector>
+#include "collisions.hpp"
 #include "planner.hpp"
 
 namespace mple {
@@ -21,6 +22,7 @@ struct PlanRequest {
     PlannerAlgorithm planner = PlannerAlgorithm::RRTConnect;
     double planning_time = 1.0;
     double resolution = DEFAULT_CHECK_RESOLUTION;
+    double safety_margin = DEFAULT_SAFETY_MARGIN;
 };
 
 struct PlanResponse {
@@ -37,6 +39,7 @@ struct ValidateRequest {
     std::vector<std::vector<double>> states;
     std::vector<std::vector<double>> poses;
     double resolution = DEFAULT_CHECK_RESOLUTION;
+    double safety_margin = 0.0;
 };
 
 struct ValidateResponse {

@@ -90,7 +90,7 @@ void test_ur_self_collision(const std::string& robot) {
 } // namespace
 
 MAIN(testCollisionChecker) {
-    testPlan(29);
+    testPlan(36);
 
     const std::string urdf_path = MPLE_TEST_DESCRIPTION_DIR "/ur5e.urdf";
     SystemModel sys;
@@ -197,6 +197,32 @@ MAIN(testCollisionChecker) {
         const CollisionChecker c(sys, SceneDescription{});
         auto ws = c.make_workspace();
         testOk(!c.check(q_folded, ws), "without SRDF self-collision is not checked");
+    }
+
+    {
+        const CollisionChecker c(sys, single_object("near", {-0.6, 0.0, 0.45}, Sphere{0.1}));
+        auto ws_zero = c.make_workspace(0.0);
+        auto ws_small = c.make_workspace(0.01);
+        auto ws_large = c.make_workspace(0.20);
+        testOk(!c.check(q_zero, ws_zero), "nearby sphere does not collide at zero margin");
+        testOk(!c.check(q_zero, ws_small), "nearby sphere does not collide at 1 cm margin");
+        const auto hit = c.check(q_zero, ws_large);
+        testOk(hit.has_value(), "nearby sphere collides at 20 cm margin");
+        testOk(hit && ends_with(*hit, " collides with near"), "margin collision names the scene object");
+    }
+
+    {
+        const CollisionChecker c(sys_self, SceneDescription{});
+        auto ws = c.make_workspace(0.5);
+        testOk(!c.check(q_zero, ws), "safety margin does not apply to self-collision pairs");
+    }
+
+    {
+        const CollisionChecker c(sys, single_object("table", {0.0, 0.0, -0.03}, Box{1.0, 1.0, 0.05}));
+        auto ws_small = c.make_workspace(0.02);
+        auto ws_large = c.make_workspace(0.20);
+        testOk(!c.check(q_zero, ws_small), "safety margin does not apply to fixed base link");
+        testOk(c.check(q_zero, ws_large).has_value(), "safety margin still applies to moving links above table");
     }
 
     return testDone();

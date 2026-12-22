@@ -59,8 +59,18 @@ CollisionChecker::CollisionChecker(const SystemModel& sys, const SceneDescriptio
     }
 }
 
-CollisionChecker::Workspace CollisionChecker::make_workspace() const {
-    return Workspace{pinocchio::Data(sys_.model), pinocchio::GeometryData(geom_model_)};
+CollisionChecker::Workspace CollisionChecker::make_workspace(double safety_margin) const {
+    Workspace ws{pinocchio::Data(sys_.model), pinocchio::GeometryData(geom_model_)};
+    if (safety_margin > 0.0) {
+        for (std::size_t k = 0; k < geom_model_.collisionPairs.size(); ++k) {
+            const auto& cp = geom_model_.collisionPairs[k];
+            if (cp.second >= n_robot_geoms_ && geom_model_.geometryObjects[cp.first].parentJoint != 0) {
+                ws.geom_data.collisionRequests[k].security_margin = safety_margin;
+                ws.geom_data.collisionRequests[k].distance_upper_bound = safety_margin;
+            }
+        }
+    }
+    return ws;
 }
 
 std::optional<std::string> CollisionChecker::check(const std::vector<double>& q, Workspace& ws) const {
